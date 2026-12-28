@@ -9,7 +9,9 @@
     if (!day || !month || !year) return null;
     const date = new Date(year, month - 1, day);
     date.setHours(0, 0, 0, 0);
-    return Number.isNaN(date.getTime()) ? null : date;
+    if (Number.isNaN(date.getTime()) || date.getDate() !== day ||
+        date.getMonth() !== month - 1 || date.getFullYear() !== year) return null;
+    return date;
   }
 
   function dayKey(date) {
@@ -24,7 +26,11 @@
     for (const value of dates || []) {
       const parsed = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
         ? new Date(value + 'T00:00:00') : parseBrDate(value);
-      if (parsed && !Number.isNaN(parsed.getTime())) days.add(dayKey(parsed));
+      // Rejeita datas inexistentes (ex.: 30/02) que o Date "rola" para o mês seguinte.
+      if (parsed && !Number.isNaN(parsed.getTime()) &&
+          (!/^\d{4}-\d{2}-\d{2}$/.test(String(value)) || dayKey(parsed) === String(value))) {
+        days.add(dayKey(parsed));
+      }
     }
     const cursor = today ? new Date(today) : new Date();
     cursor.setHours(0, 0, 0, 0);
@@ -46,9 +52,10 @@
   function formatPace(distanceKm, totalSeconds) {
     const pace = paceSecondsPerKm(distanceKm, totalSeconds);
     if (pace === null) return '—';
-    const minutes = Math.floor(pace / 60);
-    const seconds = Math.round(pace % 60);
-    return minutes + ':' + String(seconds === 60 ? 0 : seconds).padStart(2, '0') + ' min/km';
+    const rounded = Math.round(pace);
+    const minutes = Math.floor(rounded / 60);
+    const seconds = rounded % 60;
+    return minutes + ':' + String(seconds).padStart(2, '0') + ' min/km';
   }
 
   function validateRegistration(input) {

@@ -612,7 +612,7 @@ function renderCompare(){
 }
 function printMonthlyReport(){
  const now=new Date(),month=now.getMonth(),year=now.getFullYear();
- const inMonth=br=>{const p=String(br||'').split('/');return p.length===3&&+p[1]-1===month&&+p[2]===year;};
+ const inMonth=v=>{const s=String(v||'');const iso=/^\d{4}-\d{2}-\d{2}$/.test(s);const p=s.split(iso?'-':'/');return p.length===3&&(iso?+p[1]-1===month&&+p[0]===year:+p[1]-1===month&&+p[2]===year);};
  const monthName=now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
  const weights=(data.weights||[]).filter(x=>inMonth(x.date));
  const measures=(data.measures||[]).filter(x=>inMonth(x.date));
@@ -784,7 +784,7 @@ $('export-evaluation').addEventListener('click',()=>{let ev={...data.dietEvaluat
 
 
 
-$('progress-photo-date').value=new Date().toISOString().slice(0,10);
+$('progress-photo-date').value=window.FitnessCore?FitnessCore.dayKey(new Date()):today().split('/').reverse().join('-');
 $('progress-photo-save').addEventListener('click',()=>{
  const file=$('progress-photo-file').files[0];
  if(!file){$('progress-photo-message').textContent='Selecione uma imagem primeiro.';return}
@@ -799,7 +799,7 @@ $('progress-photo-save').addEventListener('click',()=>{
    canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
    const src=canvas.toDataURL('image/jpeg',.78);
    data.progressPhotos=Array.isArray(data.progressPhotos)?data.progressPhotos:[];
-   data.progressPhotos.push({date:$('progress-photo-date').value||new Date().toISOString().slice(0,10),angle:$('progress-photo-angle').value,src});
+   data.progressPhotos.push({date:$('progress-photo-date').value||(window.FitnessCore?FitnessCore.dayKey(new Date()):today().split('/').reverse().join('-')),angle:$('progress-photo-angle').value,src});
    try{save();$('progress-photo-message').textContent='Foto adicionada.';$('progress-photo-file').value='';render()}catch(e){data.progressPhotos.pop();$('progress-photo-message').textContent='Não foi possível adicionar a foto.'}
   };
   im.onerror=()=>$('progress-photo-message').textContent='Não foi possível ler a imagem.';

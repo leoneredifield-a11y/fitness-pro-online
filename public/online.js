@@ -176,8 +176,8 @@
       throw new Error('Não foi possível carregar seu perfil. Verifique a conexão e tente novamente.');
     }
     revision = state.data?.revision ?? 0;
-    window.startFitnessApp(state.data?.snapshot, profile.data.training_access, queueSave);
     account = session.user;
+    window.startFitnessApp(state.data?.snapshot, profile.data.training_access, queueSave);
     $('current-account-name').textContent = profile.data.full_name || account.email;
     $('current-account-role').textContent = roles.data ? 'Administrador Master' : 'Usuário';
     $('login-gate').style.display = 'none';

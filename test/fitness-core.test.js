@@ -11,6 +11,17 @@ test('pace do TAF: 3 km em 15 min = 5:00 min/km', () => {
   assert.equal(formatPace(5, 0), '—');
 });
 
+test('pace arredonda segundos sem virar 5:00 no lugar de 6:00', () => {
+  assert.equal(formatPace(1, 359.6), '6:00 min/km');
+  assert.equal(formatPace(2.4, 863), '6:00 min/km');
+  assert.equal(formatPace(1, 354), '5:54 min/km');
+});
+
+test('streak ignora datas inexistentes que rolariam para outro mês', () => {
+  assert.equal(calcStreak(['2026-02-30'], new Date(2026, 2, 2)), 0);
+  assert.equal(calcStreak(['30/02/2026'], new Date(2026, 2, 2)), 0);
+});
+
 test('streak conta dias consecutivos até hoje', () => {
   const hoje = new Date(2026, 11, 26);
   assert.equal(calcStreak(['24/12/2026', '25/12/2026', '26/12/2026'], hoje), 3);
