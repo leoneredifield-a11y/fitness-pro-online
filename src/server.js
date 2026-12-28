@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
@@ -9,8 +10,15 @@ const { validateRegistration } = globalThis.FitnessCore;
 
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY } = process.env;
 const port = Number(process.env.PORT || 3000);
-const appOrigin = new URL(process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:' + port).origin;
-const supabaseOrigin = new URL(SUPABASE_URL).origin;
+const missingEnv = ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY'].filter(k => !process.env[k]);
+if (missingEnv.length || !Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('Configuração do servidor incompleta: defina ' + (missingEnv.join(', ') || 'PORT válida') + ' no ambiente.');
+}
+let appOrigin, supabaseOrigin;
+try {
+  appOrigin = new URL(process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:' + port).origin;
+  supabaseOrigin = new URL(SUPABASE_URL).origin;
+} catch { throw new Error('APP_URL/RENDER_EXTERNAL_URL ou SUPABASE_URL inválida no ambiente do servidor.'); }
 if (!SUPABASE_PUBLISHABLE_KEY || !SUPABASE_SECRET_KEY ||
     SUPABASE_PUBLISHABLE_KEY === SUPABASE_SECRET_KEY ||
     !SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_') ||
@@ -41,6 +49,12 @@ const assets = new Map([
   ['/icon-512.png', ['image/png', Buffer.from(ICONS['icon-512'], 'base64')]],
   ['/apple-touch-icon.png', ['image/png', Buffer.from(ICONS['apple-touch-icon'], 'base64')]],
 ]);
+
+for (const [path, asset] of assets) {
+  const body = Buffer.isBuffer(asset[1]) ? asset[1] : Buffer.from(asset[1]);
+  asset[1] = body;
+  asset.push(gzipSync(body, { level: 9 }), '"' + createHash('sha256').update(body).digest('base64').slice(0, 27) + '"');
+}
 
 function send(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -88,7 +102,7 @@ async function requireOwner(req) {
 
 async function listUsers(url) {
   const page = Number(url.searchParams.get('page') ?? '1');
-  if (!Number.isSafeInteger(page) || page < 1) throw new HttpError(400, 'Página inválida.');
+  if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw new HttpError(400, 'Página inválida.');
   const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 50 });
   if (error) throw error;
   if (!data.users.length) return { users: [], nextPage: null };
@@ -119,21 +133,27 @@ const requestRoute = new RegExp('^/api/admin/registration-requests/(' + uuid + '
 
 // Limite básico da rota pública: 5 solicitações por IP a cada hora.
 const requestAttempts = new Map();
-function checkRequestLimit(req) {
-  const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '')
-    .split(',')[0].trim() || 'desconhecido';
-  const now = Date.now();
-  const attempts = (requestAttempts.get(ip) ?? []).filter(time => now - time < 3600_000);
-  if (attempts.length >= 5) throw new HttpError(429, 'Muitas solicitações. Tente novamente mais tarde.');
-  attempts.push(now);
-  requestAttempts.set(ip, attempts);
-  if (requestAttempts.size > 10000) requestAttempts.clear();
+function clientIp(req) {
+  const chain = String(req.headers['x-forwarded-for'] ?? '').split(',').map(v => v.trim()).filter(Boolean);
+  return chain.at(-1) || req.socket.remoteAddress || 'desconhecido';
 }
+function checkLimit(req, bucket, max, windowMs) {
+  const key = bucket + ':' + clientIp(req);
+  const now = Date.now();
+  const attempts = (requestAttempts.get(key) ?? []).filter(time => now - time < windowMs);
+  if (attempts.length >= max) throw new HttpError(429, 'Muitas solicitações. Tente novamente mais tarde.');
+  attempts.push(now);
+  requestAttempts.set(key, attempts);
+  if (requestAttempts.size > 10000) {
+    for (const [k, v] of requestAttempts) if (!v.some(t => now - t < windowMs)) requestAttempts.delete(k);
+  }
+}
+function checkRequestLimit(req) { checkLimit(req, 'cadastro', 5, 3600_000); }
 
 async function handleRegistrationRequest(req, res) {
-  checkRequestLimit(req);
   const validation = validateRegistration(await readJson(req));
   if (!validation.ok) throw new HttpError(400, validation.error);
+  checkRequestLimit(req);
   const { name, email, trainingAccess } = validation.value;
   const { error } = await admin.from('registration_requests').insert({
     full_name: name,
@@ -164,24 +184,30 @@ async function reviewRegistrationRequest(id, decision) {
     .eq('id', id).eq('status', 'pending').maybeSingle();
   if (error) throw error;
   if (!request) throw new HttpError(404, 'Solicitação inexistente ou já revisada.');
+  const claim = await admin.from('registration_requests')
+    .update({ status: decision === 'approve' ? 'approved' : 'rejected', reviewed_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'pending').select('id');
+  if (claim.error) throw claim.error;
+  if (!claim.data?.length) throw new HttpError(404, 'Solicitação inexistente ou já revisada.');
   if (decision === 'approve') {
     const invite = await admin.auth.admin.inviteUserByEmail(request.email, {
       redirectTo,
       data: { full_name: request.full_name, training_access: request.training_access },
     });
-    if (invite.error?.code === 'email_exists' || invite.error?.code === 'user_already_exists') {
-      throw new HttpError(409, 'Já existe uma conta com esse e-mail.');
+    if (invite.error) {
+      await admin.from('registration_requests')
+        .update({ status: 'pending', reviewed_at: null }).eq('id', id);
+      if (invite.error.code === 'email_exists' || invite.error.code === 'user_already_exists') {
+        throw new HttpError(409, 'Já existe uma conta com esse e-mail.');
+      }
+      throw invite.error;
     }
-    if (invite.error) throw invite.error;
   }
-  const update = await admin.from('registration_requests')
-    .update({ status: decision === 'approve' ? 'approved' : 'rejected', reviewed_at: new Date().toISOString() })
-    .eq('id', id).eq('status', 'pending');
-  if (update.error) throw update.error;
   return { ok: true };
 }
 
 async function handleAdmin(req, res, url) {
+  checkLimit(req, 'admin', 120, 60_000);
   await requireOwner(req);
   if (url.pathname === '/api/admin/registration-requests' && req.method === 'GET') {
     return send(res, 200, await listRegistrationRequests());
@@ -240,6 +266,10 @@ const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Content-Security-Policy', [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
     "form-action 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
@@ -251,14 +281,21 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, appOrigin);
     const asset = assets.get(url.pathname);
     if (asset && ['GET', 'HEAD'].includes(req.method)) {
-      res.writeHead(200, { 'Content-Type': asset[0] });
-      return res.end(req.method === 'HEAD' ? undefined : asset[1]);
+      const [type, body, gz, etag] = asset;
+      const headers = { 'Content-Type': type, ETag: etag, Vary: 'Accept-Encoding' };
+      if (url.pathname !== '/' && url.pathname !== '/sw.js') headers['Cache-Control'] = 'public, max-age=86400';
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+      const useGzip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '') && gz.length < body.length;
+      if (useGzip) headers['Content-Encoding'] = 'gzip';
+      const payload = useGzip ? gz : body;
+      headers['Content-Length'] = payload.length;
+      res.writeHead(200, headers);
+      return res.end(req.method === 'HEAD' ? undefined : payload);
     }
-    if (url.pathname === '/health' && req.method === 'GET') {
-      const { error } = await admin.from('fitness_state').select('user_id', { head: true }).limit(1).abortSignal(AbortSignal.timeout(3500));
-      return send(res, error ? 503 : 200, { ok: !error });
+    if (url.pathname === '/health' && ['GET', 'HEAD'].includes(req.method)) {
+      return send(res, 200, { ok: true });
     }
-    if (url.pathname === '/api/config' && req.method === 'GET') {
+    if (url.pathname === '/api/config' && ['GET', 'HEAD'].includes(req.method)) {
       return send(res, 200, { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, redirectTo });
     }
     if (url.pathname === '/api/registration-requests' && req.method === 'POST') {
@@ -276,5 +313,7 @@ const server = createServer(async (req, res) => {
     });
   }
 });
+server.headersTimeout = 30000;
+server.requestTimeout = 60000;
 server.listen(port, '0.0.0.0', () => console.log('Fitness Pro ouvindo na porta ' + port));
-process.on('SIGTERM', () => server.close());
+process.on('SIGTERM', () => { server.close(); setTimeout(() => process.exit(0), 10000).unref(); });

@@ -43,7 +43,8 @@
           if (!current.data || current.data.revision !== revision + 1 ||
               !sameJson(current.data.snapshot, snapshot)) {
             conflict = true;
-            syncMessage('Outro dispositivo alterou os dados. Exporte um backup das suas alterações antes de recarregar.');
+            syncMessage('Outro dispositivo alterou os dados. Exporte um backup em Dados e recarregue a página.');
+            $('sync-retry').hidden = false;
             return;
           }
           revision = current.data.revision;
@@ -53,6 +54,7 @@
         attempted = undefined;
         if (pending === snapshot) pending = undefined;
       }
+      try { if (draftKey()) localStorage.removeItem(draftKey()); } catch {}
       syncMessage('Dados salvos no Supabase.');
     } catch (error) {
       syncMessage(error.code === '23514'
@@ -73,8 +75,10 @@
       keys.every(key => Object.hasOwn(right, key) && sameJson(left[key], right[key]));
   }
 
+  const draftKey = () => account ? 'fitnessPro_draft_' + account.id : null;
   function queueSave(snapshot) {
     pending = JSON.parse(JSON.stringify(snapshot));
+    try { if (draftKey()) localStorage.setItem(draftKey(), JSON.stringify({ revision, snapshot: pending })); } catch {}
     void sync();
   }
 
@@ -88,8 +92,8 @@
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       },
     });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Não foi possível concluir agora. Verifique a conexão e tente novamente.');
     return body;
   }
 
@@ -184,6 +188,18 @@
     $('app-header').style.display = 'block';
     $('app-main').style.display = 'block';
     syncMessage('Dados sincronizados com o Supabase.');
+    try {
+      const raw = draftKey() && localStorage.getItem(draftKey());
+      if (raw) {
+        const draft = JSON.parse(raw);
+        if (draft && draft.revision === revision && draft.snapshot &&
+            !sameJson(draft.snapshot, state.data?.snapshot)) {
+          window.startFitnessApp(draft.snapshot, profile.data.training_access, queueSave);
+          queueSave(draft.snapshot);
+          syncMessage('Alterações recuperadas deste aparelho e sendo salvas…');
+        } else localStorage.removeItem(draftKey());
+      }
+    } catch {}
     if (roles.data) {
       $('admin-users').style.display = 'block';
       renderUsers().catch(error => { $('account-message').textContent = error.message; });
@@ -247,11 +263,8 @@
     client.auth.onAuthStateChange((event, session) => {
       if (!account || session?.user.id === account.id) return;
       $('app-main').style.display = 'none';
-      if (pending || syncing) {
-        $('app-main').style.display = 'block';
-        syncMessage('A sessão mudou. Exporte um backup das alterações e entre novamente.');
-        return;
-      }
+      $('app-header').style.display = 'none';
+      pending = undefined;
       setTimeout(() => location.replace('/'), 0);
     });
     $('auth-form').addEventListener('submit', login);
@@ -280,8 +293,8 @@
             trainingAccess: $('registration-access').value,
           }),
         });
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error);
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || 'Não foi possível enviar agora. Verifique a conexão e tente novamente.');
         event.target.reset();
         $('registration-message').textContent =
           'Cadastro enviado para aprovação. Aguarde: se o MASTER aprovar, você receberá um convite por e-mail para criar sua senha. Ainda não é possível entrar.';

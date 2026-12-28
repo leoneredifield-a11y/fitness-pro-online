@@ -1,5 +1,5 @@
 // Service worker do Fitness Pro: cache apenas do shell, nunca de /api/*.
-const CACHE = 'fitness-pro-v2';
+const CACHE = 'fitness-pro-v3';
 const SHELL = [
   '/',
   '/online.js',
@@ -12,7 +12,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(SHELL.map(u => cache.add(u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -38,6 +38,6 @@ self.addEventListener('fetch', event => {
         }
         return response;
       })
-      .catch(() => caches.match(url.pathname === '/' ? '/' : url.pathname))
+      .catch(async () => (await caches.match(url.pathname)) || (event.request.mode === 'navigate' ? caches.match('/') : Response.error()))
   );
 });
