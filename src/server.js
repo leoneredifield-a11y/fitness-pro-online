@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
+import '../public/fitness-core.js';
+import { ICONS } from './icons.js';
+
+const { validateRegistration } = globalThis.FitnessCore;
 
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY } = process.env;
 const port = Number(process.env.PORT || 3000);
@@ -29,7 +33,13 @@ const hashes = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)
 const assets = new Map([
   ['/', ['text/html; charset=utf-8', html]],
   ['/online.js', ['text/javascript; charset=utf-8', await readFile(new URL('../public/online.js', import.meta.url))]],
+  ['/fitness-core.js', ['text/javascript; charset=utf-8', await readFile(new URL('../public/fitness-core.js', import.meta.url))]],
   ['/supabase.js', ['text/javascript; charset=utf-8', await readFile(new URL('../node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url))]],
+  ['/manifest.webmanifest', ['application/manifest+json; charset=utf-8', await readFile(new URL('../public/manifest.webmanifest', import.meta.url))]],
+  ['/sw.js', ['text/javascript; charset=utf-8', await readFile(new URL('../public/sw.js', import.meta.url))]],
+  ['/icon-192.png', ['image/png', Buffer.from(ICONS['icon-192'], 'base64')]],
+  ['/icon-512.png', ['image/png', Buffer.from(ICONS['icon-512'], 'base64')]],
+  ['/apple-touch-icon.png', ['image/png', Buffer.from(ICONS['apple-touch-icon'], 'base64')]],
 ]);
 
 function send(res, status, value) {
@@ -105,9 +115,81 @@ async function listUsers(url) {
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const userRoute = new RegExp('^/api/admin/users/(' + uuid + ')(/reset)?$', 'i');
+const requestRoute = new RegExp('^/api/admin/registration-requests/(' + uuid + ')/(approve|reject)$', 'i');
+
+// Limite básico da rota pública: 5 solicitações por IP a cada hora.
+const requestAttempts = new Map();
+function checkRequestLimit(req) {
+  const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '')
+    .split(',')[0].trim() || 'desconhecido';
+  const now = Date.now();
+  const attempts = (requestAttempts.get(ip) ?? []).filter(time => now - time < 3600_000);
+  if (attempts.length >= 5) throw new HttpError(429, 'Muitas solicitações. Tente novamente mais tarde.');
+  attempts.push(now);
+  requestAttempts.set(ip, attempts);
+  if (requestAttempts.size > 10000) requestAttempts.clear();
+}
+
+async function handleRegistrationRequest(req, res) {
+  checkRequestLimit(req);
+  const validation = validateRegistration(await readJson(req));
+  if (!validation.ok) throw new HttpError(400, validation.error);
+  const { name, email, trainingAccess } = validation.value;
+  const { error } = await admin.from('registration_requests').insert({
+    full_name: name,
+    email,
+    training_access: trainingAccess,
+  });
+  // Solicitação pendente duplicada: responde igual, sem revelar estado.
+  if (error && error.code !== '23505') throw error;
+  return send(res, 201, { ok: true });
+}
+
+async function listRegistrationRequests() {
+  const { data, error } = await admin.from('registration_requests')
+    .select('id, full_name, email, training_access, created_at')
+    .eq('status', 'pending').order('created_at', { ascending: true }).limit(100);
+  if (error) throw error;
+  return {
+    requests: data.map(row => ({
+      id: row.id, name: row.full_name, email: row.email,
+      trainingAccess: row.training_access, createdAt: row.created_at,
+    })),
+  };
+}
+
+async function reviewRegistrationRequest(id, decision) {
+  const { data: request, error } = await admin.from('registration_requests')
+    .select('id, full_name, email, training_access')
+    .eq('id', id).eq('status', 'pending').maybeSingle();
+  if (error) throw error;
+  if (!request) throw new HttpError(404, 'Solicitação inexistente ou já revisada.');
+  if (decision === 'approve') {
+    const invite = await admin.auth.admin.inviteUserByEmail(request.email, {
+      redirectTo,
+      data: { full_name: request.full_name, training_access: request.training_access },
+    });
+    if (invite.error?.code === 'email_exists' || invite.error?.code === 'user_already_exists') {
+      throw new HttpError(409, 'Já existe uma conta com esse e-mail.');
+    }
+    if (invite.error) throw invite.error;
+  }
+  const update = await admin.from('registration_requests')
+    .update({ status: decision === 'approve' ? 'approved' : 'rejected', reviewed_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'pending');
+  if (update.error) throw update.error;
+  return { ok: true };
+}
 
 async function handleAdmin(req, res, url) {
   await requireOwner(req);
+  if (url.pathname === '/api/admin/registration-requests' && req.method === 'GET') {
+    return send(res, 200, await listRegistrationRequests());
+  }
+  const review = url.pathname.match(requestRoute);
+  if (review && req.method === 'POST') {
+    return send(res, 200, await reviewRegistrationRequest(review[1], review[2]));
+  }
   if (url.pathname === '/api/admin/users') {
     if (req.method === 'GET') return send(res, 200, await listUsers(url));
     if (req.method === 'POST') {
@@ -162,6 +244,7 @@ const server = createServer(async (req, res) => {
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
     "form-action 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
     "connect-src 'self' " + supabaseOrigin, "script-src 'self' " + hashes.join(' '),
+    "worker-src 'self'", "manifest-src 'self'",
   ].join('; '));
 
   try {
@@ -177,6 +260,9 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === '/api/config' && req.method === 'GET') {
       return send(res, 200, { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, redirectTo });
+    }
+    if (url.pathname === '/api/registration-requests' && req.method === 'POST') {
+      return await handleRegistrationRequest(req, res);
     }
     if (url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url);
     send(res, 404, { error: 'Rota inexistente.' });

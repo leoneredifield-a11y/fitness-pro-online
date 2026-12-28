@@ -4,6 +4,12 @@
   const $ = id => document.getElementById(id);
   const accessLabels = { male: 'Treino masculino', female: 'Treino feminino', both: 'Ambas as bibliotecas' };
   let client, config, revision = 0, pending, attempted, syncing = false, conflict = false, account;
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
   const message = text => { $('auth-message').textContent = text; };
   const syncMessage = text => { $('sync-message').textContent = text; };
 
@@ -129,6 +135,37 @@
     $('account-list').replaceChildren(...rows);
   }
 
+  async function renderRequests() {
+    const { requests } = await api('/api/admin/registration-requests');
+    if (!requests.length) {
+      const empty = document.createElement('p');
+      empty.className = 'small';
+      empty.textContent = 'Nenhuma solicitação pendente.';
+      $('registration-list').replaceChildren(empty);
+      return;
+    }
+    $('registration-list').replaceChildren(...requests.map(request => {
+      const row = document.createElement('div');
+      row.className = 'listitem row';
+      const details = document.createElement('span');
+      details.textContent = [request.name, request.email, accessLabels[request.trainingAccess]].join(' · ');
+      const buttons = document.createElement('span');
+      buttons.className = 'actions';
+      buttons.append(action('Aprovar e enviar convite', async () => {
+        await api('/api/admin/registration-requests/' + request.id + '/approve', { method: 'POST' });
+        $('account-message').textContent = 'Convite enviado para ' + request.email + '.';
+        await Promise.all([renderRequests(), renderUsers()]);
+      }), action('Recusar', async () => {
+        if (!confirm('Recusar a solicitação de ' + request.email + '?')) return;
+        await api('/api/admin/registration-requests/' + request.id + '/reject', { method: 'POST' });
+        $('account-message').textContent = 'Solicitação recusada.';
+        await renderRequests();
+      }));
+      row.append(details, buttons);
+      return row;
+    }));
+  }
+
   async function showApp(session) {
     const [profile, roles, state] = await Promise.all([
       client.from('profiles').select('full_name, training_access').eq('id', session.user.id).single(),
@@ -150,6 +187,7 @@
     if (roles.data) {
       $('admin-users').style.display = 'block';
       renderUsers().catch(error => { $('account-message').textContent = error.message; });
+      renderRequests().catch(error => { $('account-message').textContent = error.message; });
     }
   }
 
@@ -217,6 +255,29 @@
       setTimeout(() => location.replace('/'), 0);
     });
     $('auth-form').addEventListener('submit', login);
+    $('registration-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = $('registration-submit');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/registration-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: $('registration-name').value.trim(),
+            email: $('registration-email').value.trim(),
+            trainingAccess: $('registration-access').value,
+          }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error);
+        event.target.reset();
+        $('registration-message').textContent =
+          'Solicitação enviada. Se aprovada, você receberá um convite por e-mail.';
+      } catch (error) {
+        $('registration-message').textContent = error.message || 'Não foi possível enviar agora.';
+      } finally { button.disabled = false; }
+    });
     $('auth-recover').onclick = async () => {
       const email = $('auth-user').value.trim();
       if (!email || !$('auth-user').checkValidity()) return message('Informe seu e-mail para recuperar a senha.');
