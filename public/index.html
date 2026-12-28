@@ -84,6 +84,10 @@ main{max-width:1050px;margin:auto;padding:18px}.brand{font-size:12px;letter-spac
 .muscle-card .mc-badge{display:inline-block;margin-top:10px;background:#F97316;color:#fff;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px}
 .muscle-card.done{outline:3px solid #22C55E;outline-offset:-3px}
 .muscle-card.done .mc-badge{background:#22C55E}
+.muscle-card.overdue{outline:3px solid #DC2626;outline-offset:-3px}
+.muscle-card.overdue .mc-badge{background:#DC2626}
+.muscle-card .mc-warn{display:block;margin-top:8px;color:#FCA5A5;font-weight:700;font-size:13px;line-height:1.35}
+.today-workout-list{margin:10px 0;padding-left:18px;line-height:1.6}
 </style>
 </style>
 </style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:var(--surface-2,#eef1f5)}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="5.0"><title>Fitness Pro 5.0 — Correção de exclusão de usuários</title></head>
@@ -138,6 +142,8 @@ main{max-width:1050px;margin:auto;padding:18px}.brand{font-size:12px;letter-spac
 <div class="water-toast" id="water-toast" role="status">Hora de beber água. Registre um copo e continue acompanhando sua meta.</div>
 <section id="home">
 <div class="card hero"><span class="pill">PAINEL PESSOAL</span><h2>Consistência acima de tudo.</h2><p>Um treino de cada vez. Uma escolha de cada vez.</p><div class="actions"><button class="primary" data-jump="workout">Começar treino</button><button data-jump="food">Registrar refeição</button></div></div>
+
+<div class="card" id="today-workout-card"><div class="row"><b>⚡ Treino de hoje</b><span class="pill">1 TOQUE</span></div><h3 id="today-workout-title" style="margin:10px 0 4px">Escolha seu treino</h3><p class="small" id="today-workout-desc" style="margin:0"></p><ul class="today-workout-list small" id="today-workout-list"></ul><button class="primary wide" id="today-workout-btn" type="button">Escolher treino</button></div>
 
 <div class="card mascot-card" id="fitness-mascot" style="overflow:hidden;position:relative;background:linear-gradient(120deg,#0A0A0C,#241A10 65%,#0A0A0C);border:1px solid rgba(255,122,0,.35);">
  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,46%);gap:10px;align-items:center">
@@ -480,9 +486,47 @@ function syncWaterHistory(){
 
 const MUSCLE_KEYS=['peito','costas','pernas','ombros','gluteos','abdomen','triceps','panturrilha'];
 const MUSCLE_PATTERNS={peito:/peito|supino|crucifixo|voador|crossover|flexão/i,costas:/costas|barra fixa|puxad|remada|pull/i,pernas:/perna|quadríceps|agachamento|leg press|extensora|afundo|passada/i,ombros:/ombro|desenvolvimento|elevação|rosca|bíceps/i,gluteos:/glúteo|elevação pélvica|abdut|coice|sumô/i,abdomen:/abdômen|core|prancha|abdominal|dead bug/i,triceps:/tríceps|mergulho/i,panturrilha:/panturrilha/i};
-function muscleAutoDone(){const auto=new Set();(data.workouts||[]).filter(w=>w.date===today()).forEach(w=>{const text=[w.title,w.routine,...(Array.isArray(w.items)?w.items:[])].filter(Boolean).join(' ');MUSCLE_KEYS.forEach(k=>{if(MUSCLE_PATTERNS[k].test(text))auto.add(k)})});return auto}
-function renderMuscleMap(){const manual=new Set(Array.isArray(data.muscleMapDone?.[today()])?data.muscleMapDone[today()]:[]);const auto=muscleAutoDone();let count=0;document.querySelectorAll('[data-muscle]').forEach(el=>{const k=el.dataset.muscle,done=manual.has(k)||auto.has(k);if(done)count++;el.classList.toggle('done',done);el.setAttribute('aria-pressed',done?'true':'false');const badge=el.querySelector('.mc-badge');if(badge)badge.textContent=auto.has(k)?'TREINADO HOJE ✓':done?'TREINADO HOJE ✓':'TOCAR PRA TREINAR'});const c=$('muscle-cards-count');if(c)c.textContent=count+'/8 hoje'}
-document.querySelectorAll('[data-muscle]').forEach(el=>el.addEventListener('click',()=>{const k=el.dataset.muscle;data.muscleMapDone=data.muscleMapDone&&typeof data.muscleMapDone==='object'?data.muscleMapDone:{};const cur=new Set(Array.isArray(data.muscleMapDone[today()])?data.muscleMapDone[today()]:[]);cur.has(k)?cur.delete(k):cur.add(k);data.muscleMapDone[today()]=[...cur];save();renderMuscleMap()}));
+const MUSCLE_NAMES={peito:'Peitoral',costas:'Costas',pernas:'Pernas',ombros:'Ombros e braços',gluteos:'Glúteos',abdomen:'Abdômen',triceps:'Tríceps',panturrilha:'Panturrilha'};
+const MUSCLE_CHARGES={peito:'Peito não cresce no descanso eterno. Hoje é dia.',costas:'Costas esquecidas, postura cobrando. Puxa hoje.',pernas:'Perna não treina sozinha. Hoje é dia.',ombros:'Ombro parado não impõe respeito. Treina hoje.',gluteos:'Glúteo esquecido enfraquece tudo. Hoje é dia.',abdomen:'Core fraco, treino fraco. Firma isso hoje.',triceps:'Braço sem tríceps é metade do serviço. Hoje é dia.',panturrilha:'Panturrilha também é músculo. Não foge hoje.'};
+function muscleWorkoutText(w){return [w.title,w.routine,...(Array.isArray(w.exercises)?w.exercises:[]),...(Array.isArray(w.items)?w.items:[])].filter(Boolean).join(' ')}
+function muscleAutoDone(){const auto=new Set();(data.workouts||[]).filter(w=>w.date===today()).forEach(w=>{const text=muscleWorkoutText(w);MUSCLE_KEYS.forEach(k=>{if(MUSCLE_PATTERNS[k].test(text))auto.add(k)})});return auto}
+// Dias desde o último treino de cada grupo: marcações do mapa + treinos concluídos.
+function muscleDaysSince(){const dates={};MUSCLE_KEYS.forEach(k=>dates[k]=[]);
+ Object.entries(data.muscleMapDone||{}).forEach(([date,groups])=>{if(Array.isArray(groups))groups.forEach(k=>{if(dates[k])dates[k].push(date)})});
+ (data.workouts||[]).forEach(w=>{const text=muscleWorkoutText(w);MUSCLE_KEYS.forEach(k=>{if(MUSCLE_PATTERNS[k].test(text))dates[k].push(w.date)})});
+ const out={};MUSCLE_KEYS.forEach(k=>out[k]=window.FitnessCore?FitnessCore.daysSinceLast(dates[k]):null);return out}
+function muscleHasAnyRecord(){return (data.workouts||[]).length>0||Object.values(data.muscleMapDone||{}).some(v=>Array.isArray(v)&&v.length)}
+function renderMuscleMap(){const manual=new Set(Array.isArray(data.muscleMapDone?.[today()])?data.muscleMapDone[today()]:[]);const auto=muscleAutoDone();const days=muscleDaysSince();const hasRecord=muscleHasAnyRecord();let count=0;
+ document.querySelectorAll('.muscle-card[data-muscle]').forEach(el=>{const k=el.dataset.muscle,done=manual.has(k)||auto.has(k);if(done)count++;
+  const overdue=!done&&hasRecord&&(days[k]===null||days[k]>=7);
+  el.classList.toggle('done',done);el.classList.toggle('overdue',overdue);el.setAttribute('aria-pressed',done?'true':'false');
+  const badge=el.querySelector('.mc-badge');
+  if(badge)badge.textContent=done?'TREINADO HOJE ✓':overdue?(days[k]===null?'NUNCA TREINADO':days[k]+' DIAS SEM TREINAR'):'TOCAR PRA TREINAR';
+  let warn=el.querySelector('.mc-warn');
+  if(overdue){if(!warn){warn=document.createElement('span');warn.className='mc-warn';el.querySelector('.mc-txt').appendChild(warn)}warn.textContent='💀 '+MUSCLE_CHARGES[k]}
+  else if(warn)warn.remove();});
+ const c=$('muscle-cards-count');if(c)c.textContent=count+'/8 hoje'}
+document.querySelectorAll('.muscle-card[data-muscle]').forEach(el=>el.addEventListener('click',()=>{const k=el.dataset.muscle;data.muscleMapDone=data.muscleMapDone&&typeof data.muscleMapDone==='object'?data.muscleMapDone:{};const cur=new Set(Array.isArray(data.muscleMapDone[today()])?data.muscleMapDone[today()]:[]);cur.has(k)?cur.delete(k):cur.add(k);data.muscleMapDone[today()]=[...cur];save();renderMuscleMap();renderTodayWorkout()}));
+// Treino de hoje: próximo do rodízio após o último concluído; sem histórico, grupo mais esquecido.
+let todayWorkoutKey=null;
+function suggestedRoutine(){const keys=Object.keys(data.plans||{});if(!keys.length)return null;
+ const history=(data.workouts||[]).filter(w=>w.routine&&data.plans[w.routine]&&(!w.title||w.title===data.plans[w.routine].title));
+ if(history.length){const last=history[history.length-1].routine;return keys[(keys.indexOf(last)+1)%keys.length]}
+ const days=muscleDaysSince();let forgotten=null,worst=-1;
+ MUSCLE_KEYS.forEach(k=>{const v=days[k]===null?9999:days[k];if(v>worst){worst=v;forgotten=k}});
+ if(forgotten&&muscleHasAnyRecord()){const key=keys.find(k=>MUSCLE_PATTERNS[forgotten].test(data.plans[k].title+' '+data.plans[k].items.join(' ')));if(key)return key}
+ return null}
+function lastLoadFor(name){const loads=(data.loads||[]).filter(l=>String(l.name||'').trim().toLowerCase()===name.trim().toLowerCase());return loads.length?loads[loads.length-1]:null}
+function renderTodayWorkout(){const title=$('today-workout-title');if(!title)return;
+ todayWorkoutKey=suggestedRoutine();
+ const desc=$('today-workout-desc'),list=$('today-workout-list'),btn=$('today-workout-btn');
+ if(!todayWorkoutKey){title.textContent='Escolha seu treino';desc.textContent='Sem histórico ainda. Escolha um grupo no Mapa de Músculos ou um treino na biblioteca pra começar.';list.innerHTML='';btn.textContent='Escolher treino';return}
+ const plan=data.plans[todayWorkoutKey];
+ const doneToday=(data.workouts||[]).some(w=>w.date===today());
+ title.textContent=plan.title;
+ desc.textContent=doneToday?'Você já registrou treino hoje. Se for dobrar, o próximo do rodízio é esse:':'Próximo do seu rodízio, pronto pra começar:';
+ list.innerHTML=plan.items.map(name=>{const load=lastLoadFor(name);return '<li>'+esc(name)+(load?' — <b>'+esc(load.kg)+' kg</b> <span class="muted">('+esc(load.sets)+'×'+esc(load.reps)+', última vez)</span>':'')+'</li>'}).join('');
+ btn.textContent='Começar '+plan.title.replace(/^Treino\s+/i,'treino ')+' agora';}
 function renderStreak(){
  if(!window.FitnessCore)return;
  syncWaterHistory();
@@ -658,7 +702,7 @@ function renderFitnessExtras(){
  ];
  const pts=$('achievement-points');if(pts)pts.textContent=points;
  const list=$('achievement-list');if(list)list.innerHTML=achievements.map(a=>`<div class="achievement ${a[2]?'':'locked'}"><div class="medal">${a[0]}</div><b>${a[1]}</b><div class="small">${a[2]?'Conquistada':a[3]}</div></div>`).join('');
- renderStreak();renderMuscleMap();renderTaf();renderCompare();
+ renderStreak();renderMuscleMap();renderTodayWorkout();renderTaf();renderCompare();
  const summary=$('analytics-summary');if(summary)summary.textContent=`${recent.length} treino(s) nos últimos 7 dias · ${(data.weights||[]).length} registro(s) de peso · ${data.progressPhotos.length} foto(s) de evolução · ${points} pontos acumulados.`;
 }
 
@@ -724,6 +768,7 @@ $('daily-checks').innerHTML=['Realizar treino','Seguir plano alimentar','Atingir
 }
 function tab(id){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>tab(b.dataset.jump));
+$('today-workout-btn').addEventListener('click',()=>{if(todayWorkoutKey&&data.plans[todayWorkoutKey]){if(data.activeRoutine!==todayWorkoutKey){data.activeRoutine=todayWorkoutKey;data.done=[];save()}}tab('workout');render();$(todayWorkoutKey?'routine-detail':'muscle-cards-card').scrollIntoView({behavior:'smooth',block:'start'})});
 document.querySelectorAll('[data-home-workout]').forEach(b=>b.addEventListener('click',()=>{tab('workout');render();$('routine-detail').scrollIntoView({behavior:'smooth',block:'start'});}));
 function switchTrainingGender(gender){if((trainingAccess==='male'&&gender!=='male')||(trainingAccess==='female'&&gender!=='female'))return;if(data.trainingGender===gender)return;if(data.trainingGender==='female')data.femalePlans=data.plans;else data.plansMale=data.plans;data.trainingGender=gender;data.plans=gender==='female'?{...femalePlans,...(data.femalePlans||{})}:{...defaultPlans,...(data.plansMale||{})};if(gender==='male')data.plansMale=data.plans;data.activeRoutine='A';data.done=[];save();render();$('finish-msg').textContent='Biblioteca de treino alterada.'} $('routine-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-routine]');if(!b)return;data.activeRoutine=b.dataset.routine;data.done=[];save();render();$('finish-msg').textContent='';$('routine-detail').scrollIntoView({behavior:'smooth',block:'start'})});$('gender-male').onclick=()=>switchTrainingGender('male');$('gender-female').onclick=()=>switchTrainingGender('female');
 $('ex-list').addEventListener('change',e=>{if(e.target.dataset.ex!==undefined){let i=+e.target.dataset.ex;data.done=e.target.checked?[...new Set([...data.done,i])]:data.done.filter(x=>x!==i);save();render()}});

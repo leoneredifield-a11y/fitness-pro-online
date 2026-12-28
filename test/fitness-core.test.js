@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../public/fitness-core.js';
 
-const { calcStreak, formatPace, paceSecondsPerKm, validateRegistration } = globalThis.FitnessCore;
+const { calcStreak, daysSinceLast, formatPace, paceSecondsPerKm, validateRegistration } = globalThis.FitnessCore;
 
 test('pace do TAF: 3 km em 15 min = 5:00 min/km', () => {
   assert.equal(paceSecondsPerKm(3, 15 * 60), 300);
@@ -55,4 +55,14 @@ test('validação de solicitação de cadastro recusa dados inválidos', () => {
     assert.equal(result.ok, false);
     assert.match(result.error, /Informe nome/);
   }
+});
+
+test('daysSinceLast calcula dias desde o último treino do grupo', () => {
+  const hoje = new Date(2026, 11, 28);
+  assert.equal(daysSinceLast(['21/12/2026', '28/12/2026'], hoje), 0);
+  assert.equal(daysSinceLast(['20/12/2026', '10/12/2026'], hoje), 8);
+  assert.equal(daysSinceLast(['2026-12-21'], hoje), 7);
+  assert.equal(daysSinceLast([], hoje), null);
+  assert.equal(daysSinceLast(['30/02/2026', 'lixo'], hoje), null);
+  assert.equal(daysSinceLast(['01/01/2027'], hoje), 0);
 });

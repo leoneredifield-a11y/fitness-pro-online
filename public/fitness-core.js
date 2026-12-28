@@ -43,6 +43,24 @@
     return streak;
   }
 
+  // Dias decorridos desde a data mais recente da lista (dd/mm/aaaa ou ISO).
+  // Retorna null se não houver data válida; datas futuras contam como 0.
+  function daysSinceLast(dates, today) {
+    let latest = null;
+    for (const value of dates || []) {
+      const parsed = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+        ? new Date(value + 'T00:00:00') : parseBrDate(value);
+      if (parsed && !Number.isNaN(parsed.getTime()) &&
+          (!/^\d{4}-\d{2}-\d{2}$/.test(String(value)) || dayKey(parsed) === String(value))) {
+        if (!latest || parsed > latest) latest = parsed;
+      }
+    }
+    if (!latest) return null;
+    const cursor = today ? new Date(today) : new Date();
+    cursor.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((cursor - latest) / 86400000));
+  }
+
   function paceSecondsPerKm(distanceKm, totalSeconds) {
     const km = Number(distanceKm), seconds = Number(totalSeconds);
     if (!Number.isFinite(km) || !Number.isFinite(seconds) || km <= 0 || seconds <= 0) return null;
@@ -73,5 +91,5 @@
     };
   }
 
-  global.FitnessCore = { parseBrDate, dayKey, calcStreak, paceSecondsPerKm, formatPace, validateRegistration };
+  global.FitnessCore = { parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
