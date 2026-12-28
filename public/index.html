@@ -322,6 +322,7 @@ main{max-width:1050px;margin:auto;padding:18px}.brand{font-size:12px;letter-spac
 
 <section id="taf" class="hidden"><h2>🎖️ Modo TAF</h2>
 <p class="muted">Teste de aptidão física: corrida, flexões, abdominais e barra fixa. Registre, acompanhe suas melhores marcas e ajuste as metas.</p>
+<div class="card" id="hadassa-card" style="display:none"><b>🎖️ Hadassa A+ · Operação TAF</b><p class="small">Plano personalizado de 12 semanas: 2.400 m em 14 minutos até 10/03/2027. Ritmo-alvo 5:50 min/km. Só avance de semana sem dor durante e no dia seguinte; com dor ao caminhar, pause a corrida e confirme a retomada com o profissional que avaliou o joelho.</p><div class="fields"><div class="field"><label for="hadassa-week">Semana do plano</label><select id="hadassa-week"></select></div></div><div id="hadassa-plan" style="margin-top:10px"></div><div id="hadassa-strength" class="small" style="margin-top:12px"></div></div>
 <div class="card"><b>Registrar teste</b><div class="fields">
 <div class="field"><label for="taf-date">Data</label><input id="taf-date" type="date"></div>
 <div class="field"><label for="taf-run-km">Corrida (km)</label><input id="taf-run-km" type="number" min="0" step="0.1" placeholder="Ex.: 3"></div>
@@ -398,7 +399,7 @@ const femalePlans={
  I:{title:'Treino I · Costas, ombros e braços',items:['Puxada alta com pegada neutra','Remada unilateral','Remada baixa','Desenvolvimento com halteres','Elevação lateral','Rosca alternada','Tríceps corda']},
  J:{title:'Treino J · Corpo inteiro e core',items:['Agachamento goblet','Levantamento terra romeno com halteres','Remada baixa','Supino máquina','Passada alternada','Prancha','Dead bug']}
 };
-const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:3,runMin:15,pushups:30,situps:40,pullups:8}},checks:{},plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[]});
+const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[]});
 function loadProfile(saved) {
   const value = { ...initial(), ...saved };
   for (const key of ['meals', 'weights', 'loads', 'workouts', 'measures', 'assessments', 'progressPhotos', 'waterEntries', 'waterHistory']) {
@@ -434,6 +435,7 @@ function loadProfile(saved) {
     ? value.taf.entries.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
   value.taf.goals = { ...tafGoals, ...(value.taf.goals && typeof value.taf.goals === 'object' ? value.taf.goals : {}) };
   for (const key of Object.keys(tafGoals)) value.taf.goals[key] = Number(value.taf.goals[key]) || tafGoals[key];
+  if (!value.taf.hadassaDone || typeof value.taf.hadassaDone !== 'object' || Array.isArray(value.taf.hadassaDone)) value.taf.hadassaDone = {};
   const waterDay = initial().waterDate;
   if (value.waterDate !== waterDay) {
     value.water = 0;
@@ -487,8 +489,75 @@ function tafEntryText(e){
  if(e.pullups>0)parts.push(`Barra ${e.pullups}`);
  return parts.join(' · ')||'Sem marcas';
 }
+// Plano personalizado da Hadassa (Operação TAF): 12 semanas até 10/03/2027.
+const HADASSA_TARGET='2027-03-10';
+const HADASSA_SCHEDULE=[
+ ['6 × 1:00 de corrida leve + 2:00 de caminhada','6 × 1:00 de corrida leve + 2:00 de caminhada','7 × 1:00 de corrida leve + 2:00 de caminhada'],
+ ['6 × 1:30 de corrida leve + 2:00 de caminhada','6 × 1:30 de corrida leve + 2:00 de caminhada','7 × 1:30 de corrida leve + 2:00 de caminhada'],
+ ['5 × 2:00 de corrida leve + 2:00 de caminhada','5 × 2:00 de corrida leve + 2:00 de caminhada','6 × 2:00 de corrida leve + 2:00 de caminhada'],
+ ['4 × 3:00 de corrida leve + 2:00 de caminhada','4 × 3:00 de corrida leve + 2:00 de caminhada','3 × 5:00 de corrida leve + 2:00 de caminhada'],
+ ['3 × 5:00 de corrida leve + 2:00 de caminhada','2 × 7:00 de corrida leve + 2:00 de caminhada','10 min de corrida leve'],
+ ['15 min de corrida leve','2 × 8:00 de corrida leve + 2:00 de caminhada','18 min de corrida leve'],
+ ['20 min de corrida leve','5 × 200 m em 1:20–1:30','20 min de corrida leve'],
+ ['20 min de corrida leve','6 × 200 m em 1:15–1:20','22 min de corrida leve'],
+ ['20 min de corrida leve','4 × 400 m em 2:30–2:40','2.400 m confortáveis'],
+ ['20 min de corrida leve','5 × 400 m em 2:20–2:30','Simulado controlado • 2.400 m'],
+ ['15 min de corrida leve','3 × 400 m em 2:20','10 min de corrida leve'],
+ ['10 min leves + 2 × 100 m controlados','TAF • 2.400 m em 14 min']
+];
+const HADASSA_STRENGTH={
+ A:'Força A: leg press 45° 10–12 · agachamento no banco 10 · elevação pélvica 12–15 · panturrilha 15 · prancha 20–30 s',
+ B:'Força B: flexora sentada 12 · abdutora 15 · stiff com halteres 10–12 · degrau baixo 8 por lado · equilíbrio unilateral 20 s por lado'
+};
+function hadassaWeekDays(n){
+ const a=HADASSA_SCHEDULE[n-1];
+ if(n===12)return [a[0],'Descanso',a[1]];
+ const days=[a[0],'Força A',a[1],'Bicicleta leve e mobilidade • 20 min','Força B',a[2],'Descanso'];
+ if(n===11){days[1]='Mobilidade leve';days[4]='Mobilidade leve';}
+ return days;
+}
+function hadassaDate(week,day){
+ const d=new Date(HADASSA_TARGET+'T12:00:00');
+ d.setDate(d.getDate()-79+7*(week-1)+day);
+ return d;
+}
+function renderHadassa(){
+ const card=$('hadassa-card');
+ if(!card)return;
+ const show=trainingAccess==='female'||trainingAccess==='both';
+ card.style.display=show?'':'none';
+ if(!show)return;
+ const sel=$('hadassa-week');
+ const start=new Date(HADASSA_TARGET+'T12:00:00');start.setDate(start.getDate()-79);
+ const now=new Date();now.setHours(12,0,0,0);
+ const current=Math.min(12,Math.max(1,1+Math.floor((now-start)/604800000)));
+ if(!sel.options.length){
+  sel.innerHTML=HADASSA_SCHEDULE.map((_,i)=>'<option value="'+(i+1)+'">Semana '+(i+1)+' • '+hadassaDate(i+1,0).toLocaleDateString('pt-BR')+'</option>').join('');
+  sel.value=String(current);
+  sel.onchange=renderHadassa;
+ }
+ const week=Number(sel.value)||current;
+ const phases=['Adaptação','Resistência','Ritmo','Preparação específica'];
+ const done=data.taf.hadassaDone||{};
+ const days=hadassaWeekDays(week);
+ const todayKey=window.FitnessCore?FitnessCore.dayKey(new Date()):'';
+ $('hadassa-plan').innerHTML='<p class="small"><b>'+phases[Math.floor((week-1)/3)]+'</b>'+(week===current?' · semana atual':'')+' · antes/depois: 5–10 min de caminhada confortável e 5 min leves ao terminar.</p>'+
+  days.map((t,i)=>{
+   const d=hadassaDate(week,i);
+   const key=window.FitnessCore?FitnessCore.dayKey(d):d.toISOString().slice(0,10);
+   const label=d.toLocaleDateString('pt-BR',{weekday:'long'})+' • '+d.toLocaleDateString('pt-BR');
+   return '<div class="listitem" style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="small muted">'+esc(label)+(key===todayKey?' · HOJE':'')+'</div><label><input type="checkbox" data-hadassa-done="'+key+'" '+(done[key]?'checked':'')+'> '+esc(t)+'</label></div>';
+  }).join('');
+ $('hadassa-strength').innerHTML='<b>Fortalecimento (2 séries leves sem dor; 3ª opcional; descanso de 75 s)</b><div>'+esc(HADASSA_STRENGTH.A)+'</div><div>'+esc(HADASSA_STRENGTH.B)+'</div>';
+ card.querySelectorAll('[data-hadassa-done]').forEach(el=>el.onchange=()=>{
+  data.taf.hadassaDone=data.taf.hadassaDone||{};
+  data.taf.hadassaDone[el.dataset.hadassaDone]=el.checked;
+  save();
+ });
+}
 function renderTaf(){
  const entries=(data.taf&&data.taf.entries)||[],goals=(data.taf&&data.taf.goals)||{};
+ renderHadassa();
  const best={run:null,pushups:0,situps:0,pullups:0};
  for(const e of entries){
   if(e.runKm>0&&e.runMin>0){const pace=e.runMin/e.runKm;if(!best.run||pace<best.run.pace)best.run={pace,entry:e};}
