@@ -283,7 +283,7 @@ const server = createServer(async (req, res) => {
     if (asset && ['GET', 'HEAD'].includes(req.method)) {
       const [type, body, gz, etag] = asset;
       const headers = { 'Content-Type': type, ETag: etag, Vary: 'Accept-Encoding' };
-      if (url.pathname !== '/' && url.pathname !== '/sw.js') headers['Cache-Control'] = 'public, max-age=86400';
+      headers['Cache-Control'] = 'no-cache';
       if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
       const useGzip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '') && gz.length < body.length;
       if (useGzip) headers['Content-Encoding'] = 'gzip';

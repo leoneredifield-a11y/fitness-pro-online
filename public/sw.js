@@ -1,5 +1,5 @@
 // Service worker do Fitness Pro: cache apenas do shell, nunca de /api/*.
-const CACHE = 'fitness-pro-v3';
+const CACHE = 'fitness-pro-v4';
 const SHELL = [
   '/',
   '/online.js',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
       .then(response => {
         if (response.ok && SHELL.includes(url.pathname)) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(url.pathname, copy));
+          caches.open(CACHE).then(cache => cache.put(url.pathname, copy)).catch(() => {});
         }
         return response;
       })

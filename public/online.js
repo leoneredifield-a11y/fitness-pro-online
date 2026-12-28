@@ -181,25 +181,29 @@
     }
     revision = state.data?.revision ?? 0;
     account = session.user;
-    window.startFitnessApp(state.data?.snapshot, profile.data.training_access, queueSave);
-    $('current-account-name').textContent = profile.data.full_name || account.email;
-    $('current-account-role').textContent = roles.data ? 'Administrador Master' : 'Usuário';
-    $('login-gate').style.display = 'none';
-    $('app-header').style.display = 'block';
-    $('app-main').style.display = 'block';
-    syncMessage('Dados sincronizados com o Supabase.');
+    let snapshot = state.data?.snapshot;
+    let recoveredDraft = false;
     try {
       const raw = draftKey() && localStorage.getItem(draftKey());
       if (raw) {
         const draft = JSON.parse(raw);
         if (draft && draft.revision === revision && draft.snapshot &&
-            !sameJson(draft.snapshot, state.data?.snapshot)) {
-          window.startFitnessApp(draft.snapshot, profile.data.training_access, queueSave);
-          queueSave(draft.snapshot);
-          syncMessage('Alterações recuperadas deste aparelho e sendo salvas…');
+            !sameJson(draft.snapshot, snapshot)) {
+          snapshot = draft.snapshot;
+          recoveredDraft = true;
         } else localStorage.removeItem(draftKey());
       }
     } catch {}
+    window.startFitnessApp(snapshot, profile.data.training_access, queueSave);
+    if (recoveredDraft) queueSave(snapshot);
+    $('current-account-name').textContent = profile.data.full_name || account.email;
+    $('current-account-role').textContent = roles.data ? 'Administrador Master' : 'Usuário';
+    $('login-gate').style.display = 'none';
+    $('app-header').style.display = 'block';
+    $('app-main').style.display = 'block';
+    syncMessage(recoveredDraft
+      ? 'Alterações recuperadas deste aparelho e sendo salvas…'
+      : 'Dados sincronizados com o Supabase.');
     if (roles.data) {
       $('admin-users').style.display = 'block';
       renderUsers().catch(error => { $('account-message').textContent = error.message; });
@@ -311,7 +315,7 @@
         message('Se houver uma conta para esse e-mail, você receberá um link de recuperação.');
       } catch { message('Não foi possível enviar o link agora. Tente novamente.'); }
     };
-    $('sync-retry').onclick = sync;
+    $('sync-retry').onclick = () => { if (conflict) location.reload(); else sync(); };
     window.addEventListener('online', sync);
     $('logout').onclick = async () => {
       if ((pending || syncing) && !confirm('Há alterações sem confirmação no Supabase. Sair mesmo assim?')) return;

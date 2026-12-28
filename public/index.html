@@ -418,7 +418,7 @@ const femalePlans={
  I:{title:'Treino I · Costas, ombros e braços',items:['Puxada alta com pegada neutra','Remada unilateral','Remada baixa','Desenvolvimento com halteres','Elevação lateral','Rosca alternada','Tríceps corda']},
  J:{title:'Treino J · Corpo inteiro e core',items:['Agachamento goblet','Levantamento terra romeno com halteres','Remada baixa','Supino máquina','Passada alternada','Prancha','Dead bug']}
 };
-const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:false});
+const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:true});
 function loadProfile(saved) {
   const value = { ...initial(), ...saved };
   for (const key of ['meals', 'weights', 'loads', 'workouts', 'measures', 'assessments', 'progressPhotos', 'waterEntries', 'waterHistory']) {
@@ -449,13 +449,13 @@ function loadProfile(saved) {
   value.goal = clampNum(value.goal, 500, 10000, 2200);
   value.waterGoal = clampNum(value.waterGoal, 500, 10000, 2500);
   value.waterReminderMinutes = [30,60,90,120,180].includes(Number(value.waterReminderMinutes)) ? Number(value.waterReminderMinutes) : 120;
-  value.water = clampNum(value.water, 0, 20000, 0);
+  value.water = Math.min(20000, Math.max(0, Number(value.water) || 0));
   const tafGoals = { runKm: 2.4, runMin: 14, pushups: 30, situps: 40, pullups: 8 };
   if (!value.taf || typeof value.taf !== 'object' || Array.isArray(value.taf)) value.taf = {};
   value.taf.entries = Array.isArray(value.taf.entries)
     ? value.taf.entries.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
   value.taf.goals = { ...tafGoals, ...(value.taf.goals && typeof value.taf.goals === 'object' ? value.taf.goals : {}) };
-  for (const key of Object.keys(tafGoals)) value.taf.goals[key] = Number(value.taf.goals[key]) || tafGoals[key];
+  for (const key of Object.keys(tafGoals)) { const n = Number(value.taf.goals[key]); value.taf.goals[key] = Number.isFinite(n) && n > 0 ? n : tafGoals[key]; }
   if (!value.taf.hadassaDone || typeof value.taf.hadassaDone !== 'object' || Array.isArray(value.taf.hadassaDone)) value.taf.hadassaDone = {};
   const waterDay = initial().waterDate;
   if (value.waterDate !== waterDay) {
@@ -591,7 +591,7 @@ function hadassaDate(week,day){
 function renderHadassa(){
  const card=$('hadassa-card');
  if(!card)return;
- const show=(trainingAccess==='female'||trainingAccess==='both')&&(data.hadassaEnabled===true||Object.keys(data.taf?.hadassaDone||{}).length>0);
+ const show=trainingAccess==='female'||trainingAccess==='both';
  card.style.display=show?'':'none';
  if(!show)return;
  const sel=$('hadassa-week');
@@ -737,7 +737,7 @@ function renderAssessment(){
 }
 
 function render(){const todaysMeals=data.meals.filter(x=>isTodayDate(x.date)),sum=k=>todaysMeals.reduce((total,meal)=>total+(+meal[k]||0),0);const femaleMascot=data.trainingGender==='female';const mascotImage=$('mascot-character');if(mascotImage){mascotImage.src=femaleMascot?femaleMascotImage:mascotImage.dataset.maleSrc;mascotImage.alt=femaleMascot?'Caveira feminina, mascote do Fitness Pro':'Caveira Lastro 027, mascote do Fitness Pro';}const mascotPill=document.querySelector('#fitness-mascot .pill');if(mascotPill)mascotPill.textContent=femaleMascot?'SUA PARCEIRA DE TREINO':'SEU PARCEIRO DE TREINO';let kcal=sum('kcal'),p=sum('p'),c=sum('c'),fat=sum('fat'),pct=Math.min(100,kcal/data.goal*100),last=data.weights.at(-1);
-$('h-kcal').textContent=kcal;$('h-goal').textContent=data.goal;$('h-kbar').style.width=pct+'%';$('h-weight').textContent=last?last.value:'—';$('h-workouts').textContent=data.workouts.length;$('h-water').textContent=data.water;$('h-wbar').style.width=Math.min(100,data.water/2500*100)+'%';
+$('h-kcal').textContent=kcal;$('h-goal').textContent=data.goal;$('h-kbar').style.width=pct+'%';$('h-weight').textContent=last?last.value:'—';$('h-workouts').textContent=data.workouts.length;$('h-water').textContent=data.water;$('h-wbar').style.width=Math.min(100,data.water/(data.waterGoal||2500)*100)+'%';
 const todayWorkoutCount=data.workouts.filter(w=>isTodayDate(w.date)).length;
 const weekWorkoutCount=data.workouts.filter(w=>isWithinLastSevenDays(w.date)).length;
 const waterPct=Math.min(100,Math.round(data.water/data.waterGoal*100));
