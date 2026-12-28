@@ -255,6 +255,17 @@
       setTimeout(() => location.replace('/'), 0);
     });
     $('auth-form').addEventListener('submit', login);
+    $('auth-register').onclick = () => {
+      $('registration-section').style.display = 'block';
+      $('auth-register').style.display = 'none';
+      $('registration-name').focus();
+      $('registration-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    $('registration-back').onclick = () => {
+      $('registration-section').style.display = 'none';
+      $('auth-register').style.display = 'block';
+      $('registration-message').textContent = '';
+    };
     $('registration-form').addEventListener('submit', async event => {
       event.preventDefault();
       const button = $('registration-submit');
@@ -273,7 +284,7 @@
         if (!response.ok) throw new Error(body.error);
         event.target.reset();
         $('registration-message').textContent =
-          'Solicitação enviada. Se aprovada, você receberá um convite por e-mail.';
+          'Cadastro enviado para aprovação. Aguarde: se o MASTER aprovar, você receberá um convite por e-mail para criar sua senha. Ainda não é possível entrar.';
       } catch (error) {
         $('registration-message').textContent = error.message || 'Não foi possível enviar agora.';
       } finally { button.disabled = false; }

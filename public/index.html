@@ -112,9 +112,13 @@ main{max-width:1050px;margin:auto;padding:18px}.brand{font-size:12px;letter-spac
   <button id="auth-login" type="submit" style="margin-top:15px;width:100%;padding:12px;border-radius:10px;background:#CC5500;color:white;border:0;font-weight:700">Entrar</button>
   <button id="auth-recover" type="button">Esqueci minha senha</button>
   </form>
+  <button id="auth-register" type="button" style="margin-top:12px;width:100%;padding:12px;border-radius:10px;background:transparent;color:#FFB26B;border:1px solid #CC5500;font-weight:700">Cadastrar</button>
+  <p style="color:#B8AFA6;font-size:12px;text-align:center;margin:8px 0 0">Novo por aqui? Cadastre-se e aguarde a aprovação do MASTER.</p>
   <p id="auth-message" role="status" style="font-size:12px;color:#FFB6A6"></p>
+  <div id="registration-section" style="display:none">
   <hr style="border-color:#3A332C;margin:16px 0">
-  <p style="color:#B8AFA6;font-size:13px;margin:0 0 10px">Ainda não tem conta? Solicite acesso. O Administrador Master aprova e envia o convite por e-mail.</p>
+  <h2 style="margin:0 0 6px;font-size:20px">Cadastrar</h2>
+  <p style="color:#B8AFA6;font-size:13px;margin:0 0 10px">Preencha nome e e-mail. O cadastro só libera depois da aprovação do MASTER, que envia o convite por e-mail. Solicitar não cria conta nem libera o login sozinho.</p>
   <form id="registration-form">
   <label for="registration-name" style="display:block;margin:10px 0 5px;color:#B8AFA6;font-size:12px">Nome</label>
   <input id="registration-name" required maxlength="120" autocomplete="name" style="width:100%;padding:12px;border-radius:9px;background:#141416;color:white;border:1px solid #3A332C">
@@ -122,9 +126,11 @@ main{max-width:1050px;margin:auto;padding:18px}.brand{font-size:12px;letter-spac
   <input id="registration-email" type="email" required maxlength="254" autocomplete="email" style="width:100%;padding:12px;border-radius:9px;background:#141416;color:white;border:1px solid #3A332C">
   <label for="registration-access" style="display:block;margin:12px 0 5px;color:#B8AFA6;font-size:12px">Área de treino</label>
   <select id="registration-access" style="width:100%;padding:12px;border-radius:9px;background:#141416;color:white;border:1px solid #3A332C"><option value="male">Masculina</option><option value="female">Feminina</option></select>
-  <button id="registration-submit" type="submit" style="margin-top:15px;width:100%;padding:12px;border-radius:10px;background:transparent;color:#FFB26B;border:1px solid #CC5500;font-weight:700">Solicitar acesso</button>
+  <button id="registration-submit" type="submit" style="margin-top:15px;width:100%;padding:12px;border-radius:10px;background:transparent;color:#FFB26B;border:1px solid #CC5500;font-weight:700">Enviar cadastro para aprovação</button>
   </form>
   <p id="registration-message" role="status" style="font-size:12px;color:#FFB26B"></p>
+  <button id="registration-back" type="button" style="margin-top:8px;width:100%;padding:10px;border-radius:10px;background:transparent;color:#B8AFA6;border:1px solid #3A332C;font-weight:700">Voltar para o login</button>
+  </div>
 
 </div>
 
