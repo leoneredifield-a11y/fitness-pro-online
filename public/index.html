@@ -22,6 +22,25 @@ main{max-width:1050px;margin:auto;padding:18px 18px 110px}.brand{font-size:12px;
 .focus-action{margin-top:14px}
 @media(max-width:420px){.today-progress{grid-template-columns:1fr 1fr}.today-stat:last-child{grid-column:1/-1}}
 .muscle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.muscle-card{padding:0;overflow:hidden;text-align:left;border-radius:15px;position:relative;background:#141416;min-height:154px;border:1px solid var(--line)}.muscle-card img{display:block;width:100%;height:122px;object-fit:cover;background:linear-gradient(135deg,#332416,#0D0D0F)}.muscle-card span{display:block;padding:10px;font-weight:800}.muscle-card.active{border:2px solid var(--green);box-shadow:0 0 0 2px #FF7A0022}.muscle-card.active span{color:#FFB26B}.routine-detail{scroll-margin-top:12px}@media(min-width:650px){.muscle-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.athlete-panel{border:1px solid rgba(255,122,0,.4);background:linear-gradient(150deg,#17130F,#1A1A1E 55%)}
+.athlete-panel h2{margin:9px 0 4px;font-size:clamp(21px,5vw,27px);line-height:1.15;overflow-wrap:break-word}
+.readiness-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.readiness-num{font-size:56px;font-weight:900;line-height:1;color:#FF7A00;min-width:118px}
+.readiness-num small{font-size:20px;color:var(--muted);font-weight:700}
+.readiness-parts{flex:1;min-width:min(100%,230px)}
+.readiness-parts .bar{margin:5px 0 11px}
+.panel-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+@media(min-width:760px){.panel-grid{grid-template-columns:1fr 1fr}}
+.panel-box{background:#141416;border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.panel-box h3{margin:0 0 4px;font-size:17px;line-height:1.25;overflow-wrap:break-word}
+.fatigue-row{margin:11px 0}
+.fatigue-row .bar{margin-top:5px}
+.sleep-chart{display:flex;align-items:flex-end;gap:3px;height:104px;margin:12px 0 4px}
+.sleep-bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.sleep-bar i{display:block;width:100%;max-width:26px;background:linear-gradient(180deg,#FFB26B,#FF7A00);border-radius:5px 5px 2px 2px}
+.sleep-bar.empty i{background:#2A2018}
+.sleep-bar small{font-size:9px;color:var(--muted)}
 @media(max-width:650px){.athlete-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-tile img{height:185px}}
 
 /* Marca d'água do responsável pelo Fitness Pro */
@@ -144,6 +163,58 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 <div class="water-toast" id="water-toast" role="status">Hora de beber água. Registre um copo e continue acompanhando sua meta.</div>
 <section id="home">
 <div class="card hero"><span class="pill">PAINEL PESSOAL</span><h2>Consistência acima de tudo.</h2><p>Um treino de cada vez. Uma escolha de cada vez.</p><div class="actions"><button class="primary" data-jump="workout">Começar treino</button><button data-jump="food">Registrar refeição</button></div></div>
+
+
+<div class="card athlete-panel" id="athlete-panel">
+ <span class="pill">PAINEL DO ATLETA</span>
+ <h2>Prontidão para treinar</h2>
+ <p class="small" style="margin:0">Estimativa calculada dos seus registros de treino e sono, sem relógio. Não é medição médica.</p>
+ <div class="readiness-wrap">
+  <div><div class="readiness-num"><span id="athlete-readiness">—</span><small>%</small></div>
+  <b id="athlete-readiness-label">Registre sono e treino</b>
+  <div class="small" id="athlete-readiness-note">A prontidão aparece conforme você registra.</div></div>
+  <div class="readiness-parts">
+   <div class="row small"><span>😴 Sono</span><b id="athlete-part-sleep">sem registro</b></div><div class="bar"><span id="athlete-bar-sleep" style="width:0%"></span></div>
+   <div class="row small"><span>💪 Recuperação muscular</span><b id="athlete-part-recovery">sem registro</b></div><div class="bar"><span id="athlete-bar-recovery" style="width:0%"></span></div>
+   <div class="row small"><span>📊 Carga da semana</span><b id="athlete-part-load">—</b></div><div class="bar"><span id="athlete-bar-load" style="width:0%"></span></div>
+  </div>
+ </div>
+ <div class="panel-grid">
+  <div class="panel-box">
+   <h3>😴 Sono</h3>
+   <p class="small" style="margin:0">Lance quanto dormiu na última noite. O histórico começa a partir do primeiro registro.</p>
+   <div class="fields">
+    <div class="field"><label for="sleep-date">Data em que acordou</label><input id="sleep-date" type="date"></div>
+    <div class="field"><label for="sleep-hours">Horas dormidas</label><input id="sleep-hours" type="number" min="0.5" max="16" step="0.5" inputmode="decimal" placeholder="Ex.: 7,5"></div>
+    <div class="field"><label for="sleep-quality">Qualidade do sono</label><select id="sleep-quality"><option value="5">5 · Excelente</option><option value="4">4 · Boa</option><option value="3" selected>3 · Regular</option><option value="2">2 · Ruim</option><option value="1">1 · Péssima</option></select></div>
+   </div>
+   <button class="primary wide" id="sleep-save" type="button">Salvar sono</button>
+   <p class="small" id="sleep-msg" role="status"></p>
+   <div class="row" style="margin-top:8px"><b class="small" id="sleep-average">Média: sem registros</b>
+   <span class="actions" role="group" aria-label="Período do gráfico de sono"><button type="button" id="sleep-days-7" class="primary">7 dias</button><button type="button" id="sleep-days-30">30 dias</button></span></div>
+   <div class="sleep-chart" id="sleep-chart" role="img" aria-label="Gráfico de horas de sono por dia"></div>
+   <div id="sleep-history" class="small">Nenhum sono registrado ainda.</div>
+  </div>
+  <div class="panel-box">
+   <h3>💪 Fadiga e recuperação por grupo</h3>
+   <p class="small" style="margin:0">Estimada pelos dias desde o último treino de cada grupo, dos mesmos registros do Mapa de Músculos.</p>
+   <div id="athlete-fatigue"></div>
+   <button type="button" data-jump="workout">Abrir Mapa de Músculos</button>
+  </div>
+  <div class="panel-box">
+   <h3>🎯 Treino planejado da semana</h3>
+   <div class="row" style="margin:10px 0 4px"><b id="athlete-week-count" style="font-size:20px">0 de 5 treinos</b><span class="pill" id="athlete-week-percent">0%</span></div>
+   <div class="bar"><span id="athlete-week-bar" style="width:0%"></span></div>
+   <p class="small" id="athlete-week-note"></p>
+   <div class="field"><label for="athlete-week-goal">Meta de treinos por semana</label>
+   <select id="athlete-week-goal"><option value="2">2 treinos</option><option value="3">3 treinos</option><option value="4">4 treinos</option><option value="5">5 treinos</option><option value="6">6 treinos</option><option value="7">7 treinos</option></select></div>
+  </div>
+  <div class="panel-box">
+   <h3>📈 Resumo de evolução</h3>
+   <div id="athlete-summary" class="small" style="line-height:1.7;margin-top:8px">Registre treinos e sono para ver seu resumo.</div>
+  </div>
+ </div>
+</div>
 
 <div class="card" id="today-workout-card"><div class="row"><b>⚡ Treino de hoje</b><span class="pill">1 TOQUE</span></div><h3 id="today-workout-title" style="margin:10px 0 4px">Escolha seu treino</h3><p class="small" id="today-workout-desc" style="margin:0"></p><ul class="today-workout-list small" id="today-workout-list"></ul><button class="primary wide" id="today-workout-btn" type="button">Escolher treino</button></div>
 
@@ -418,10 +489,10 @@ const femalePlans={
  I:{title:'Treino I · Costas, ombros e braços',items:['Puxada alta com pegada neutra','Remada unilateral','Remada baixa','Desenvolvimento com halteres','Elevação lateral','Rosca alternada','Tríceps corda']},
  J:{title:'Treino J · Corpo inteiro e core',items:['Agachamento goblet','Levantamento terra romeno com halteres','Remada baixa','Supino máquina','Passada alternada','Prancha','Dead bug']}
 };
-const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:true});
+const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},sleepEntries:[],weeklyWorkoutGoal:5,plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:true});
 function loadProfile(saved) {
   const value = { ...initial(), ...saved };
-  for (const key of ['meals', 'weights', 'loads', 'workouts', 'measures', 'assessments', 'progressPhotos', 'waterEntries', 'waterHistory']) {
+  for (const key of ['meals', 'weights', 'loads', 'workouts', 'measures', 'assessments', 'progressPhotos', 'waterEntries', 'waterHistory', 'sleepEntries']) {
     value[key] = Array.isArray(value[key])
       ? value[key].filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
   }
@@ -450,6 +521,12 @@ function loadProfile(saved) {
   value.waterGoal = clampNum(value.waterGoal, 500, 10000, 2500);
   value.waterReminderMinutes = [30,60,90,120,180].includes(Number(value.waterReminderMinutes)) ? Number(value.waterReminderMinutes) : 120;
   value.water = Math.min(20000, Math.max(0, Number(value.water) || 0));
+  value.weeklyWorkoutGoal = [2,3,4,5,6,7].includes(Number(value.weeklyWorkoutGoal)) ? Number(value.weeklyWorkoutGoal) : 5;
+  value.sleepEntries = value.sleepEntries.filter(x =>
+    /^\d{4}-\d{2}-\d{2}$/.test(String(x.date)) && Number(x.hours) >= 0.5 && Number(x.hours) <= 16 &&
+    Number.isInteger(Number(x.quality)) && Number(x.quality) >= 1 && Number(x.quality) <= 5)
+    .map(x => ({ date: String(x.date), hours: Number(x.hours), quality: Number(x.quality) }))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
   const tafGoals = { runKm: 2.4, runMin: 14, pushups: 30, situps: 40, pullups: 8 };
   if (!value.taf || typeof value.taf !== 'object' || Array.isArray(value.taf)) value.taf = {};
   value.taf.entries = Array.isArray(value.taf.entries)
@@ -548,6 +625,124 @@ function renderStreak(){
   else mEl.textContent='Registre treino e água hoje para começar a sequência.';
  }
 }
+
+// Painel do Atleta: prontidão, sono manual, fadiga por grupo, semana e evolução.
+// Tudo estimado dos registros do próprio usuário (snapshot sincronizado), sem relógio.
+let sleepChartDays=7;
+function athleteWeekWorkouts(){
+ const now=new Date();now.setHours(0,0,0,0);
+ const monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));
+ const sunday=new Date(monday);sunday.setDate(monday.getDate()+7);
+ return (data.workouts||[]).filter(w=>{const d=parseAnyDate(w.date);return d&&d>=monday&&d<sunday}).length;
+}
+function renderAthletePanel(){
+ if(!window.FitnessCore||!$('athlete-panel'))return;
+ const core=window.FitnessCore;
+ data.sleepEntries=Array.isArray(data.sleepEntries)?data.sleepEntries:[];
+ const days=muscleDaysSince();
+ const recoveries=MUSCLE_KEYS.map(k=>core.calcMuscleRecovery(days[k])).filter(Boolean);
+ const avgRecovery=recoveries.length?recoveries.reduce((t,r)=>t+r.recovery,0)/recoveries.length:null;
+ const todayKey=core.dayKey(new Date());
+ const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+ const lastSleep=[...data.sleepEntries].reverse().find(x=>x.date===todayKey||x.date===core.dayKey(yesterday));
+ const sleepScore=lastSleep?core.calcSleepScore(lastSleep.hours,lastSleep.quality):null;
+ const workoutsLast7=(data.workouts||[]).filter(w=>isWithinLastSevenDays(w.date)).length;
+ const readiness=core.calcReadiness({sleepScore,avgRecovery,workoutsLast7,weeklyGoal:data.weeklyWorkoutGoal});
+ $('athlete-readiness').textContent=readiness.score;
+ $('athlete-readiness-label').textContent=readiness.label;
+ $('athlete-readiness-note').textContent=readiness.partial
+  ? 'Estimativa parcial: '+(sleepScore===null?'registre o sono da última noite':'registre treinos no Mapa de Músculos')+' para completar.'
+  : 'Sono de '+String(lastSleep.hours).replace('.',',')+'h ('+(lastSleep.date===todayKey?'hoje':'ontem')+') + recuperação dos grupos + carga da semana.';
+ const part=(id,bar,value,suffix)=>{$(id).textContent=value===null?'sem registro':value+suffix;$(bar).style.width=(value===null?0:value)+'%'};
+ part('athlete-part-sleep','athlete-bar-sleep',readiness.parts.sleep,'/100');
+ part('athlete-part-recovery','athlete-bar-recovery',readiness.parts.recovery,'%');
+ part('athlete-part-load','athlete-bar-load',readiness.parts.load,'/100');
+ // Fadiga por grupo (mesmos registros do Mapa de Músculos)
+ $('athlete-fatigue').innerHTML=MUSCLE_KEYS.map(k=>{
+  const r=core.calcMuscleRecovery(days[k]);
+  if(!r)return '<div class="fatigue-row"><div class="row small"><b>'+MUSCLE_NAMES[k]+'</b><span>Sem registro</span></div><div class="bar"><span style="width:0%"></span></div></div>';
+  const color=r.recovery>=90?'#22C55E':r.recovery>=55?'#FF7A00':'#DC2626';
+  const when=days[k]===0?'treinado hoje':days[k]===1?'treinado ontem':'há '+days[k]+' dias';
+  return '<div class="fatigue-row"><div class="row small"><b>'+MUSCLE_NAMES[k]+'</b><span>'+r.status+' · '+r.recovery+'% recuperado</span></div>'
+   +'<div class="bar"><span style="width:'+r.recovery+'%;background:'+color+'"></span></div>'
+   +'<div class="small">Último treino: '+when+' · fadiga estimada '+r.fatigue+'%</div></div>';
+ }).join('');
+ // Sono: gráfico, média e histórico
+ const series=core.sleepSeries(data.sleepEntries,sleepChartDays);
+ const recorded=series.filter(x=>x.hours!==null);
+ $('sleep-average').textContent=recorded.length
+  ? 'Média de '+(recorded.reduce((t,x)=>t+x.hours,0)/recorded.length).toFixed(1).replace('.',',')+'h em '+sleepChartDays+' dias'
+  : 'Média: sem registros';
+ $('sleep-chart').innerHTML=series.map(x=>{
+  const label=x.date.slice(8,10)+'/'+x.date.slice(5,7);
+  const height=x.hours===null?4:Math.max(8,Math.min(100,x.hours/10*100));
+  const title=x.hours===null?label+': sem registro':label+': '+String(x.hours).replace('.',',')+'h, qualidade '+x.quality+'/5';
+  return '<div class="sleep-bar'+(x.hours===null?' empty':'')+'" title="'+title+'"><i style="height:'+height+'%"></i>'
+   +(sleepChartDays===7?'<small>'+label+'</small>':'')+'</div>';
+ }).join('');
+ $('sleep-days-7').classList.toggle('primary',sleepChartDays===7);
+ $('sleep-days-30').classList.toggle('primary',sleepChartDays===30);
+ const qualityNames={1:'Péssima',2:'Ruim',3:'Regular',4:'Boa',5:'Excelente'};
+ $('sleep-history').innerHTML=data.sleepEntries.length
+  ? [...data.sleepEntries].reverse().slice(0,7).map(x=>{
+     const d=parseAnyDate(x.date);
+     return '<div class="listitem row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>'
+      +(d?d.toLocaleDateString('pt-BR')+' ('+d.toLocaleDateString('pt-BR',{weekday:'short'})+')':esc(x.date))
+      +' · <b>'+String(x.hours).replace('.',',')+'h</b> · '+qualityNames[x.quality]+'</span>'
+      +'<button type="button" data-sleep-delete="'+esc(x.date)+'" style="min-height:36px;padding:6px 10px">Excluir</button></div>';
+    }).join('')
+  : 'Nenhum sono registrado ainda. O histórico começa no primeiro registro.';
+ // Semana planejada
+ const week=core.calcWeeklyCompliance(athleteWeekWorkouts(),data.weeklyWorkoutGoal);
+ $('athlete-week-count').textContent=week.done+' de '+week.goal+' treinos';
+ $('athlete-week-percent').textContent=week.percent+'%';
+ $('athlete-week-bar').style.width=week.percent+'%';
+ $('athlete-week-note').textContent=week.remaining===0
+  ? 'Meta da semana batida. Disciplina é isso. 💀'
+  : 'Faltam '+week.remaining+' treino(s) até domingo para bater o planejado.';
+ if(document.activeElement!==$('athlete-week-goal'))$('athlete-week-goal').value=String(data.weeklyWorkoutGoal);
+ // Resumo de evolução
+ const last30=(data.workouts||[]).filter(w=>{const d=parseAnyDate(w.date);if(!d)return false;const diff=(new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/86400000;return diff>=0&&diff<30}).length;
+ const streak=core.calcStreak((data.workouts||[]).map(w=>w.date));
+ const weights=(data.weights||[]).filter(x=>Number(x.value)>0).slice().sort((a,b)=>(parseAnyDate(a.date)||0)-(parseAnyDate(b.date)||0));
+ let weightText='Peso: sem registros suficientes.';
+ if(weights.length>=2){const diff=Number(weights.at(-1).value)-Number(weights[0].value);
+  weightText='Peso: '+String(weights[0].value).replace('.',',')+' kg → '+String(weights.at(-1).value).replace('.',',')+' kg ('+(diff>0?'+':'')+diff.toFixed(1).replace('.',',')+' kg no período registrado).';}
+ else if(weights.length===1)weightText='Peso atual: '+String(weights[0].value).replace('.',',')+' kg.';
+ const ready=MUSCLE_KEYS.filter(k=>{const r=core.calcMuscleRecovery(days[k]);return r&&r.recovery>=90}).map(k=>MUSCLE_NAMES[k]);
+ const tired=MUSCLE_KEYS.filter(k=>{const r=core.calcMuscleRecovery(days[k]);return r&&r.recovery<55}).map(k=>MUSCLE_NAMES[k]);
+ $('athlete-summary').innerHTML=
+  '🏋️ <b>'+last30+' treino(s)</b> nos últimos 30 dias · sequência atual de <b>'+streak+' dia(s)</b>.<br>'
+  +'😴 '+$('sleep-average').textContent+'.<br>⚖️ '+weightText+'<br>'
+  +'✅ Grupos recuperados: '+(ready.length?ready.join(', '):'nenhum ainda')+'.<br>'
+  +'🔥 Grupos fadigados: '+(tired.length?tired.join(', '):'nenhum')+'.';
+}
+(function initAthletePanel(){
+ const dateInput=$('sleep-date');if(!dateInput)return;
+ const todayKey=window.FitnessCore?FitnessCore.dayKey(new Date()):'';
+ dateInput.value=todayKey;dateInput.max=todayKey;
+ const fillFromEntry=()=>{const entry=(data.sleepEntries||[]).find(x=>x.date===dateInput.value);
+  if(entry){$('sleep-hours').value=entry.hours;$('sleep-quality').value=String(entry.quality)}};
+ dateInput.addEventListener('change',fillFromEntry);fillFromEntry();
+ $('sleep-save').onclick=()=>{
+  const result=window.FitnessCore.validateSleepEntry({date:dateInput.value,hours:$('sleep-hours').value.replace(',','.'),quality:$('sleep-quality').value});
+  if(!result.ok){$('sleep-msg').textContent=result.error;return}
+  data.sleepEntries=(data.sleepEntries||[]).filter(x=>x.date!==result.value.date);
+  data.sleepEntries.push(result.value);
+  data.sleepEntries.sort((a,b)=>a.date.localeCompare(b.date));
+  save();render();
+  $('sleep-msg').textContent='Sono de '+String(result.value.hours).replace('.',',')+'h salvo. Prontidão atualizada.';
+ };
+ $('sleep-days-7').onclick=()=>{sleepChartDays=7;renderAthletePanel()};
+ $('sleep-days-30').onclick=()=>{sleepChartDays=30;renderAthletePanel()};
+ $('sleep-history').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-sleep-delete]');if(!btn)return;
+  data.sleepEntries=(data.sleepEntries||[]).filter(x=>x.date!==btn.dataset.sleepDelete);
+  save();render();
+ });
+ $('athlete-week-goal').onchange=()=>{data.weeklyWorkoutGoal=Number($('athlete-week-goal').value)||5;save();render()};
+})();
+
 function tafEntryText(e){
  const parts=[];
  if(e.runKm>0&&e.runMin>0)parts.push(`Corrida ${String(e.runKm).replace('.',',')} km em ${String(e.runMin).replace('.',',')} min (${window.FitnessCore?FitnessCore.formatPace(e.runKm,e.runMin*60):''})`);
@@ -707,7 +902,7 @@ function renderFitnessExtras(){
  ];
  const pts=$('achievement-points');if(pts)pts.textContent=points;
  const list=$('achievement-list');if(list)list.innerHTML=achievements.map(a=>`<div class="achievement ${a[2]?'':'locked'}"><div class="medal">${a[0]}</div><b>${a[1]}</b><div class="small">${a[2]?'Conquistada':a[3]}</div></div>`).join('');
- renderStreak();renderMuscleMap();renderTodayWorkout();renderTaf();renderCompare();
+ renderStreak();renderMuscleMap();renderTodayWorkout();renderAthletePanel();renderTaf();renderCompare();
  const summary=$('analytics-summary');if(summary)summary.textContent=`${recent.length} treino(s) nos últimos 7 dias · ${(data.weights||[]).length} registro(s) de peso · ${data.progressPhotos.length} foto(s) de evolução · ${points} pontos acumulados.`;
 }
 

@@ -66,3 +66,68 @@ test('daysSinceLast calcula dias desde o último treino do grupo', () => {
   assert.equal(daysSinceLast(['30/02/2026', 'lixo'], hoje), null);
   assert.equal(daysSinceLast(['01/01/2027'], hoje), 0);
 });
+
+const { calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries } = globalThis.FitnessCore;
+
+test('recuperação muscular sobe com os dias de descanso', () => {
+  assert.deepEqual(calcMuscleRecovery(0), { recovery: 35, fatigue: 65, status: 'Fadigado' });
+  assert.equal(calcMuscleRecovery(1).recovery, 55);
+  assert.equal(calcMuscleRecovery(2).status, 'Recuperando');
+  assert.equal(calcMuscleRecovery(3).recovery, 90);
+  assert.equal(calcMuscleRecovery(7).recovery, 100);
+  assert.equal(calcMuscleRecovery(null), null);
+  assert.equal(calcMuscleRecovery(undefined), null);
+});
+
+test('nota do sono combina duração e qualidade', () => {
+  assert.equal(calcSleepScore(8, 5), 100);
+  assert.equal(calcSleepScore(9, 5), 100);
+  assert.equal(calcSleepScore(4, 1), 41);
+  assert.ok(calcSleepScore(6, 3) > calcSleepScore(5, 2));
+  assert.equal(calcSleepScore(0, 5), null);
+  assert.equal(calcSleepScore(25, 5), null);
+});
+
+test('prontidão combina sono, recuperação e carga da semana', () => {
+  const pronto = calcReadiness({ sleepScore: 100, avgRecovery: 100, workoutsLast7: 3, weeklyGoal: 5 });
+  assert.equal(pronto.score, 100);
+  assert.equal(pronto.partial, false);
+  const cansado = calcReadiness({ sleepScore: 40, avgRecovery: 35, workoutsLast7: 7, weeklyGoal: 5 });
+  assert.ok(cansado.score < 45);
+  assert.match(cansado.label, /leve|Descanso/);
+});
+
+test('prontidão sem sono registrado é parcial e não inventa nota de sono', () => {
+  const parcial = calcReadiness({ sleepScore: null, avgRecovery: 80, workoutsLast7: 2, weeklyGoal: 5 });
+  assert.equal(parcial.partial, true);
+  assert.equal(parcial.parts.sleep, null);
+  assert.equal(parcial.score, 85);
+  const vazio = calcReadiness({});
+  assert.equal(vazio.partial, true);
+  assert.ok(vazio.score >= 0 && vazio.score <= 100);
+});
+
+test('cumprimento semanal limita em 100% e conta o que falta', () => {
+  assert.deepEqual(calcWeeklyCompliance(3, 5), { done: 3, goal: 5, percent: 60, remaining: 2 });
+  assert.equal(calcWeeklyCompliance(7, 5).percent, 100);
+  assert.equal(calcWeeklyCompliance(0, 0).goal, 5);
+});
+
+test('validação do registro de sono', () => {
+  assert.deepEqual(validateSleepEntry({ date: '2026-12-30', hours: 7.5, quality: 4 }).value,
+    { date: '2026-12-30', hours: 7.5, quality: 4 });
+  assert.equal(validateSleepEntry({ date: '2026-02-30', hours: 8, quality: 5 }).ok, false);
+  assert.equal(validateSleepEntry({ date: '2026-12-30', hours: 20, quality: 5 }).ok, false);
+  assert.equal(validateSleepEntry({ date: '2026-12-30', hours: 8, quality: 6 }).ok, false);
+  assert.equal(validateSleepEntry(null).ok, false);
+});
+
+test('série de sono preenche dias sem registro com null', () => {
+  const hoje = new Date(2026, 11, 30);
+  const serie = sleepSeries([{ date: '2026-12-30', hours: 7.5, quality: 4 }, { date: '2026-12-28', hours: 6, quality: 3 }], 7, hoje);
+  assert.equal(serie.length, 7);
+  assert.equal(serie[0].date, '2026-12-24');
+  assert.equal(serie[0].hours, null);
+  assert.equal(serie.at(-1).hours, 7.5);
+  assert.equal(sleepSeries([], 30, hoje).length, 30);
+});
