@@ -208,5 +208,163 @@
     return series;
   }
 
-  global.FitnessCore = { parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries };
+
+  // --- Me motive: frases curtas originais estilo forças especiais ---
+  const MOTIVATION_CATEGORIES = [
+    { id: 'disciplina', label: 'Disciplina' },
+    { id: 'missao', label: 'Missão' },
+    { id: 'sem-desculpa', label: 'Sem desculpa' },
+    { id: 'treino-pesado', label: 'Treino pesado' },
+    { id: 'taf', label: 'TAF' },
+    { id: 'recuperacao', label: 'Recuperação' },
+  ];
+  const MOTIVATION_QUOTES = [
+    { id: 'disciplina-1', category: 'disciplina', text: 'Disciplina é fazer o que tem que ser feito, mesmo sem vontade.' },
+    { id: 'disciplina-2', category: 'disciplina', text: 'Quem manda no dia é o relógio, não o humor.' },
+    { id: 'disciplina-3', category: 'disciplina', text: 'Acordou, levantou, cumpriu. Sem negociação.' },
+    { id: 'disciplina-4', category: 'disciplina', text: 'Rotina forte não nasce de motivação, nasce de ordem.' },
+    { id: 'disciplina-5', category: 'disciplina', text: 'O corpo obedece quem treina a mente todo dia.' },
+    { id: 'disciplina-6', category: 'disciplina', text: 'Pontualidade também é treino.' },
+    { id: 'disciplina-7', category: 'disciplina', text: 'Farda ou não, postura se carrega no comportamento.' },
+    { id: 'disciplina-8', category: 'disciplina', text: 'Disciplina hoje, liberdade amanhã.' },
+    { id: 'disciplina-9', category: 'disciplina', text: 'Sem disciplina, talento vira desperdício.' },
+    { id: 'disciplina-10', category: 'disciplina', text: 'A ordem do dia é simples: não falhar consigo.' },
+    { id: 'disciplina-11', category: 'disciplina', text: 'Quem se governa, não precisa de cobrança.' },
+    { id: 'disciplina-12', category: 'disciplina', text: 'Constância é a forma silenciosa da coragem.' },
+    { id: 'disciplina-13', category: 'disciplina', text: 'O padrão não cai porque o dia foi difícil.' },
+    { id: 'disciplina-14', category: 'disciplina', text: 'Arruma a cama, arruma a mente, cumpre a missão.' },
+    { id: 'disciplina-15', category: 'disciplina', text: 'Disciplina é liberdade disfarçada de esforço.' },
+    { id: 'disciplina-16', category: 'disciplina', text: 'Não espera vontade. Executa e a vontade acompanha.' },
+    { id: 'disciplina-17', category: 'disciplina', text: 'Horário é compromisso, não sugestão.' },
+    { id: 'disciplina-18', category: 'disciplina', text: 'Quem repete o certo vira referência.' },
+    { id: 'disciplina-19', category: 'disciplina', text: 'Mente firme, passo firme, resultado firme.' },
+    { id: 'disciplina-20', category: 'disciplina', text: 'O mínimo bem feito todo dia vence o máximo de vez em quando.' },
+    { id: 'missao-1', category: 'missao', text: 'Missão dada é missão cumprida.' },
+    { id: 'missao-2', category: 'missao', text: 'Objetivo na mira, passo de cada vez.' },
+    { id: 'missao-3', category: 'missao', text: 'Não volta pra base sem concluir o que começou.' },
+    { id: 'missao-4', category: 'missao', text: 'Cada treino é uma operação: planeja, executa, registra.' },
+    { id: 'missao-5', category: 'missao', text: 'Quem tem missão não perde tempo com distração.' },
+    { id: 'missao-6', category: 'missao', text: 'Avança. Recuar só pra pegar impulso.' },
+    { id: 'missao-7', category: 'missao', text: 'O alvo não se move. Quem se move é você.' },
+    { id: 'missao-8', category: 'missao', text: 'Cumpre a etapa de hoje. Amanhã tem outra.' },
+    { id: 'missao-9', category: 'missao', text: 'Sem missão clara, esforço vira cansaço à toa.' },
+    { id: 'missao-10', category: 'missao', text: 'Primeiro o dever, depois o conforto.' },
+    { id: 'missao-11', category: 'missao', text: 'Operação boa termina com relatório: registra seu treino.' },
+    { id: 'missao-12', category: 'missao', text: 'Foco no objetivo, olho no caminho.' },
+    { id: 'missao-13', category: 'missao', text: 'Não abandona o posto no meio da série.' },
+    { id: 'missao-14', category: 'missao', text: 'Missão não espera clima perfeito.' },
+    { id: 'missao-15', category: 'missao', text: 'Quem sabe onde vai, não se perde no caminho.' },
+    { id: 'missao-16', category: 'missao', text: 'Executa em silêncio, deixa o resultado falar.' },
+    { id: 'missao-17', category: 'missao', text: 'Cada repetição é um metro conquistado.' },
+    { id: 'missao-18', category: 'missao', text: 'A vitória é de quem permanece em posição.' },
+    { id: 'missao-19', category: 'missao', text: 'Plano, ação, revisão. Repete até vencer.' },
+    { id: 'missao-20', category: 'missao', text: 'Hoje a missão é uma só: não desistir.' },
+    { id: 'sem-desculpa-1', category: 'sem-desculpa', text: 'Desculpa não queima caloria.' },
+    { id: 'sem-desculpa-2', category: 'sem-desculpa', text: 'Cansaço passa. Arrependimento fica.' },
+    { id: 'sem-desculpa-3', category: 'sem-desculpa', text: 'Sem desculpa: ajusta e continua.' },
+    { id: 'sem-desculpa-4', category: 'sem-desculpa', text: 'Quem quer, arruma tempo. Quem não quer, arruma motivo.' },
+    { id: 'sem-desculpa-5', category: 'sem-desculpa', text: 'O sofá não constrói ninguém.' },
+    { id: 'sem-desculpa-6', category: 'sem-desculpa', text: 'Preguiça é ordem do inimigo. Não obedece.' },
+    { id: 'sem-desculpa-7', category: 'sem-desculpa', text: 'Não é falta de tempo, é falta de prioridade.' },
+    { id: 'sem-desculpa-8', category: 'sem-desculpa', text: 'Chuva, frio ou calor: o treino continua.' },
+    { id: 'sem-desculpa-9', category: 'sem-desculpa', text: 'Desculpa boa não existe. Existe treino feito.' },
+    { id: 'sem-desculpa-10', category: 'sem-desculpa', text: 'Seu corpo não entende justificativa, entende estímulo.' },
+    { id: 'sem-desculpa-11', category: 'sem-desculpa', text: 'Para de negociar com a fraqueza.' },
+    { id: 'sem-desculpa-12', category: 'sem-desculpa', text: 'O dia difícil também conta, e conta dobrado.' },
+    { id: 'sem-desculpa-13', category: 'sem-desculpa', text: 'Sem vontade? Vai sem vontade mesmo.' },
+    { id: 'sem-desculpa-14', category: 'sem-desculpa', text: 'Ninguém vai treinar por você.' },
+    { id: 'sem-desculpa-15', category: 'sem-desculpa', text: 'Amanhã é a desculpa favorita de quem nunca começa.' },
+    { id: 'sem-desculpa-16', category: 'sem-desculpa', text: 'Dor de treino passa. Vergonha de desistir, não.' },
+    { id: 'sem-desculpa-17', category: 'sem-desculpa', text: 'Não espera segunda-feira. Começa na próxima hora.' },
+    { id: 'sem-desculpa-18', category: 'sem-desculpa', text: 'Motivo pra parar sempre tem. Motivo pra continuar também.' },
+    { id: 'sem-desculpa-19', category: 'sem-desculpa', text: 'Culpa não treina. Atitude treina.' },
+    { id: 'sem-desculpa-20', category: 'sem-desculpa', text: 'Fecha a boca da desculpa e abre a porta da academia.' },
+    { id: 'treino-pesado-1', category: 'treino-pesado', text: 'Última repetição é onde o caráter aparece.' },
+    { id: 'treino-pesado-2', category: 'treino-pesado', text: 'Peso não perdoa, mas recompensa quem insiste.' },
+    { id: 'treino-pesado-3', category: 'treino-pesado', text: 'Série pesada, mente leve de desculpa.' },
+    { id: 'treino-pesado-4', category: 'treino-pesado', text: 'Se queimou, está funcionando. Mantém a técnica.' },
+    { id: 'treino-pesado-5', category: 'treino-pesado', text: 'Força se constrói no desconforto controlado.' },
+    { id: 'treino-pesado-6', category: 'treino-pesado', text: 'Não conta as repetições que faltam. Conta as que venceu.' },
+    { id: 'treino-pesado-7', category: 'treino-pesado', text: 'Respira, firma a base e empurra.' },
+    { id: 'treino-pesado-8', category: 'treino-pesado', text: 'O ferro é honesto: devolve o que você entrega.' },
+    { id: 'treino-pesado-9', category: 'treino-pesado', text: 'Treino leve demais não muda ninguém.' },
+    { id: 'treino-pesado-10', category: 'treino-pesado', text: 'Suor de hoje é armadura de amanhã.' },
+    { id: 'treino-pesado-11', category: 'treino-pesado', text: 'Quem foge da série difícil foge do resultado.' },
+    { id: 'treino-pesado-12', category: 'treino-pesado', text: 'Postura firme, pegada firme, mente firme.' },
+    { id: 'treino-pesado-13', category: 'treino-pesado', text: 'A barra não sabe seu nome. Mostra quem você é.' },
+    { id: 'treino-pesado-14', category: 'treino-pesado', text: 'Carga sobe quando a desculpa desce.' },
+    { id: 'treino-pesado-15', category: 'treino-pesado', text: 'Falha muscular não é fracasso, é fronteira.' },
+    { id: 'treino-pesado-16', category: 'treino-pesado', text: 'Treina como quem precisa estar pronto.' },
+    { id: 'treino-pesado-17', category: 'treino-pesado', text: 'Cada série é um teste de permanência.' },
+    { id: 'treino-pesado-18', category: 'treino-pesado', text: 'Não solta antes da hora. Segura e conclui.' },
+    { id: 'treino-pesado-19', category: 'treino-pesado', text: 'O corpo aguenta mais do que a mente imagina.' },
+    { id: 'treino-pesado-20', category: 'treino-pesado', text: 'Pesado hoje, leve na missão de amanhã.' },
+    { id: 'taf-1', category: 'taf', text: 'TAF não se improvisa, se constrói todo dia.' },
+    { id: 'taf-2', category: 'taf', text: 'Corrida boa nasce de constância, não de véspera.' },
+    { id: 'taf-3', category: 'taf', text: 'Controla o ritmo, guarda fôlego pro final.' },
+    { id: 'taf-4', category: 'taf', text: 'Flexão bem feita vale mais que número inflado.' },
+    { id: 'taf-5', category: 'taf', text: 'Barra fixa premia quem não falta ao treino.' },
+    { id: 'taf-6', category: 'taf', text: 'Abdominal forte protege a coluna na missão.' },
+    { id: 'taf-7', category: 'taf', text: 'Quem treina o ano todo não teme a data da prova.' },
+    { id: 'taf-8', category: 'taf', text: 'Cronômetro não mente. Treina pra ele sorrir.' },
+    { id: 'taf-9', category: 'taf', text: 'Respiração ritmada, passada firme, cabeça fria.' },
+    { id: 'taf-10', category: 'taf', text: 'Índice se conquista repetição por repetição.' },
+    { id: 'taf-11', category: 'taf', text: 'Não treina só pra passar. Treina pra sobrar.' },
+    { id: 'taf-12', category: 'taf', text: 'A prova dura minutos. A preparação, meses.' },
+    { id: 'taf-13', category: 'taf', text: 'Velocidade sem resistência é só começo bonito.' },
+    { id: 'taf-14', category: 'taf', text: 'Marca seu tempo, bate seu tempo.' },
+    { id: 'taf-15', category: 'taf', text: 'Pista molhada ou seca, o padrão é o mesmo.' },
+    { id: 'taf-16', category: 'taf', text: 'Quem domina o corpo domina a prova.' },
+    { id: 'taf-17', category: 'taf', text: 'Força, fôlego e técnica: o tripé do aprovado.' },
+    { id: 'taf-18', category: 'taf', text: 'Não deixa pra última semana o que pede constância.' },
+    { id: 'taf-19', category: 'taf', text: 'Cada treino de corrida é um depósito no índice.' },
+    { id: 'taf-20', category: 'taf', text: 'Aprovado é quem aparece todo dia antes da prova.' },
+    { id: 'recuperacao-1', category: 'recuperacao', text: 'Descanso também é parte da missão.' },
+    { id: 'recuperacao-2', category: 'recuperacao', text: 'Quem não recupera, não evolui. Dorme direito.' },
+    { id: 'recuperacao-3', category: 'recuperacao', text: 'Recuperar não é parar, é preparar o próximo avanço.' },
+    { id: 'recuperacao-4', category: 'recuperacao', text: 'Água, comida e sono: a logística do guerreiro.' },
+    { id: 'recuperacao-5', category: 'recuperacao', text: 'Músculo cresce no descanso, não só no treino.' },
+    { id: 'recuperacao-6', category: 'recuperacao', text: 'Respeita o corpo pra ele responder na hora certa.' },
+    { id: 'recuperacao-7', category: 'recuperacao', text: 'Dia leve também constrói resultado.' },
+    { id: 'recuperacao-8', category: 'recuperacao', text: 'Sono ruim cobra juros no treino seguinte.' },
+    { id: 'recuperacao-9', category: 'recuperacao', text: 'Alongar é manutenção da máquina.' },
+    { id: 'recuperacao-10', category: 'recuperacao', text: 'Proteína no prato, foco na recuperação.' },
+    { id: 'recuperacao-11', category: 'recuperacao', text: 'Dor aguda é sinal, não troféu. Cuida e volta.' },
+    { id: 'recuperacao-12', category: 'recuperacao', text: 'Quem se cuida dura mais na operação.' },
+    { id: 'recuperacao-13', category: 'recuperacao', text: 'Recuperação feita, prontidão restaurada.' },
+    { id: 'recuperacao-14', category: 'recuperacao', text: 'Não confunde descanso com desistência.' },
+    { id: 'recuperacao-15', category: 'recuperacao', text: 'O corpo é seu equipamento principal. Faz manutenção.' },
+    { id: 'recuperacao-16', category: 'recuperacao', text: 'Hidrata antes da sede virar problema.' },
+    { id: 'recuperacao-17', category: 'recuperacao', text: 'Treino forte pede noite bem dormida.' },
+    { id: 'recuperacao-18', category: 'recuperacao', text: 'Pausa planejada não quebra constância.' },
+    { id: 'recuperacao-19', category: 'recuperacao', text: 'Volta amanhã mais forte do que saiu hoje.' },
+    { id: 'recuperacao-20', category: 'recuperacao', text: 'Cuidar de si também é disciplina.' },
+  ];
+
+  function quotesByCategory(category) {
+    if (!category || category === 'todas') return MOTIVATION_QUOTES.slice();
+    return MOTIVATION_QUOTES.filter(q => q.category === category);
+  }
+
+  // Sorteia uma frase da categoria, evitando repetir a atual quando possível.
+  function pickMotivationQuote(options) {
+    const { category, excludeId, random } = options || {};
+    const pool = quotesByCategory(category);
+    if (!pool.length) return null;
+    const candidates = pool.length > 1 ? pool.filter(q => q.id !== excludeId) : pool;
+    const roll = typeof random === 'function' ? random() : Math.random();
+    const index = Math.min(candidates.length - 1, Math.max(0, Math.floor(roll * candidates.length)));
+    return candidates[index];
+  }
+
+  // Frase do dia: mesma frase o dia inteiro, muda à meia-noite local.
+  function quoteOfTheDay(date) {
+    const day = date ? new Date(date) : new Date();
+    const start = new Date(day.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((new Date(day.getFullYear(), day.getMonth(), day.getDate()) - start) / 86400000);
+    const seed = day.getFullYear() * 372 + dayOfYear;
+    return MOTIVATION_QUOTES[seed % MOTIVATION_QUOTES.length];
+  }
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

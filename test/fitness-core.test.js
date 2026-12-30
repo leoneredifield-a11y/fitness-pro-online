@@ -131,3 +131,34 @@ test('série de sono preenche dias sem registro com null', () => {
   assert.equal(serie.at(-1).hours, 7.5);
   assert.equal(sleepSeries([], 30, hoje).length, 30);
 });
+
+test('banco Me motive: 120 frases em 6 categorias, sem duplicar', () => {
+  const { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory } = globalThis.FitnessCore;
+  assert.equal(MOTIVATION_CATEGORIES.length, 6);
+  assert.equal(MOTIVATION_QUOTES.length, 120);
+  assert.equal(new Set(MOTIVATION_QUOTES.map(q => q.id)).size, 120);
+  assert.equal(new Set(MOTIVATION_QUOTES.map(q => q.text)).size, 120);
+  for (const category of MOTIVATION_CATEGORIES) {
+    assert.equal(quotesByCategory(category.id).length, 20, category.id);
+  }
+  assert.equal(quotesByCategory('todas').length, 120);
+  assert.equal(quotesByCategory('inexistente').length, 0);
+});
+
+test('sorteio Me motive respeita categoria e não repete a atual', () => {
+  const { pickMotivationQuote } = globalThis.FitnessCore;
+  const primeira = pickMotivationQuote({ category: 'taf', random: () => 0 });
+  assert.equal(primeira.category, 'taf');
+  const segunda = pickMotivationQuote({ category: 'taf', excludeId: primeira.id, random: () => 0 });
+  assert.notEqual(segunda.id, primeira.id);
+  assert.equal(pickMotivationQuote({ category: 'inexistente' }), null);
+});
+
+test('frase do dia é estável no dia e muda no dia seguinte', () => {
+  const { quoteOfTheDay } = globalThis.FitnessCore;
+  const manha = quoteOfTheDay(new Date(2026, 11, 30, 6, 0));
+  const noite = quoteOfTheDay(new Date(2026, 11, 30, 23, 59));
+  const amanha = quoteOfTheDay(new Date(2026, 11, 31, 6, 0));
+  assert.equal(manha.id, noite.id);
+  assert.notEqual(manha.id, amanha.id);
+});
