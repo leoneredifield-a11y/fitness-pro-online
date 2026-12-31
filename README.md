@@ -55,3 +55,12 @@ Abra `http://localhost:3000`. Para testar links de e-mail localmente, inclua `ht
 Crie as contas por convite. Em cada perfil do HTML antigo, use **Exportar backup**. Importe esse JSON na conta correspondente da versão online e aguarde a confirmação de sincronização. A importação substitui os registros do perfil de destino. As senhas passam a ser definidas no Supabase Auth.
 
 Os registros da interface são salvos como um documento JSON privado por conta, com revisão para evitar sobrescrita entre dispositivos. O limite é de 8 MiB por perfil, incluindo fotos JPG compactadas. Em caso de conflito de edição, exporte um backup das alterações locais antes de recarregar. A função de apagar dados da interface limpa o perfil, e a exclusão administrativa também remove a conta Auth.
+
+## Instalar como aplicativo no celular (PWA)
+
+O Fitness Pro é instalável direto do navegador, sem loja de aplicativos:
+
+- **Android (Chrome):** abra o site e toque em **Instalar app** no aviso que aparece na tela (ou menu ⋮ → **Instalar app**).
+- **iPhone (Safari):** abra o site, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
+
+Instalado, ele abre em tela cheia, com ícone próprio e atalhos (segurar o ícone): Treino de hoje, Registrar hidratação e Minha evolução. O cache offline guarda apenas a casca do app; dados da conta continuam no Supabase e exigem conexão para sincronizar.

@@ -10,6 +10,44 @@
     });
   }
 
+  // Instalação como app (PWA): botão próprio no Android/Chrome e
+  // instrução guiada no iPhone, onde o Safari não oferece o prompt.
+  (() => {
+    const box = $('install-app');
+    if (!box) return;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('fitnessPro_installDismissed') === '1'; } catch {}
+    if (standalone || dismissed) return;
+    let deferredPrompt = null;
+    const hide = () => { box.hidden = true; };
+    $('install-app-close').onclick = () => {
+      hide();
+      try { sessionStorage.setItem('fitnessPro_installDismissed', '1'); } catch {}
+    };
+    $('install-app-button').onclick = async () => {
+      if (!deferredPrompt) { hide(); return; }
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      hide();
+      promptEvent.prompt();
+      await promptEvent.userChoice.catch(() => null);
+    };
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredPrompt = event;
+      box.hidden = false;
+    });
+    window.addEventListener('appinstalled', hide);
+    if (/iphone|ipad|ipod/i.test(window.navigator.userAgent)) {
+      $('install-app-text').textContent =
+        'No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”. O Fitness Pro abre em tela cheia, como aplicativo.';
+      $('install-app-button').textContent = 'Entendi';
+      box.hidden = false;
+    }
+  })();
+
   const message = text => { $('auth-message').textContent = text; };
   const syncMessage = text => { $('sync-message').textContent = text; };
 
@@ -208,6 +246,12 @@
       $('admin-users').style.display = 'block';
       renderUsers().catch(error => { $('account-message').textContent = error.message; });
       renderRequests().catch(error => { $('account-message').textContent = error.message; });
+    }
+    // Atalhos do ícone do app instalado (manifest shortcuts).
+    const atalho = new URLSearchParams(location.search).get('atalho');
+    if (['workout', 'hydration', 'food', 'progress'].includes(atalho)) {
+      document.querySelector('[data-tab="' + atalho + '"]')?.click();
+      history.replaceState(null, '', '/');
     }
   }
 
