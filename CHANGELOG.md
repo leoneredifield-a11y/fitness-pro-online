@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Inspiração fitness sem rosto cortado**: tiles em proporção 4/5 com foco
+  no rosto de cada Caveira (masculino/feminino), sem altura fixa que
+  cortava a cabeça no celular e no desktop. SW v16.
 - **Push na tela de bloqueio (app fechado)**: remetente e agendador Web
   Push no servidor usando a migration 006. A chave privada VAPID é derivada
   no servidor do segredo já presente no ambiente (ou de
