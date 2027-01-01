@@ -76,6 +76,10 @@ main{max-width:1050px;margin:auto;padding:18px 18px 110px}.brand{font-size:12px;
 .photo-tile img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
 .photo-tile .photo-meta{padding:8px;font-size:12px}
 .photo-tile button{margin:0 8px 8px}
+.photo-pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;font-size:16px;font-weight:800;color:var(--txt);text-align:center;cursor:pointer}
+.photo-pick.primary{color:#fff}
+#progress-photo-preview{width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--line);margin-top:10px;background:#141416}
+select:disabled{opacity:.55}
 .badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:12px}
 .achievement{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);min-height:104px}
 .achievement.locked{opacity:.45;filter:grayscale(1)}
@@ -577,16 +581,22 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
   <div class="fields">
    <div class="field"><label for="progress-photo-date">Data</label><input id="progress-photo-date" type="date"></div>
    <div class="field"><label for="progress-photo-angle">Posição</label><select id="progress-photo-angle"><option>Frente</option><option>Lado</option><option>Costas</option><option>Outra</option></select></div>
-   <div class="field"><label for="progress-photo-file">Selecionar imagem</label><input id="progress-photo-file" type="file" accept="image/*"></div>
   </div>
+  <div class="fields">
+   <label class="tab primary photo-pick" for="progress-photo-camera">📷 Tirar foto agora</label>
+   <label class="tab photo-pick" for="progress-photo-file">🖼️ Escolher da galeria</label>
+  </div>
+  <input id="progress-photo-camera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="progress-photo-file" type="file" accept="image/*" hidden>
+  <img id="progress-photo-preview" class="hidden" alt="Prévia da foto selecionada">
   <p class="small muted">Use fotos com iluminação, distância e postura semelhantes. Evite incluir outras pessoas ou informações pessoais no fundo.</p>
-  <button class="primary" id="progress-photo-save">Salvar foto</button><p id="progress-photo-message" class="small" role="status"></p>
+  <button class="primary wide" id="progress-photo-save">Salvar foto</button><p id="progress-photo-message" class="small" role="status">Tire uma foto ou escolha da galeria e toque em Salvar foto.</p>
  </div>
  <div class="card"><b>📸 Comparar evolução</b>
 <p class="small">Escolha duas fotos e veja o antes e depois lado a lado.</p>
-<div class="fields"><div class="field"><label for="compare-a">Foto 1 (antes)</label><select id="compare-a"></select></div>
-<div class="field"><label for="compare-b">Foto 2 (depois)</label><select id="compare-b"></select></div></div>
-<div id="compare-result" style="margin-top:10px"><p class="small">Salve pelo menos duas fotos de evolução para comparar.</p></div></div>
+<div class="fields"><div class="field"><label for="compare-a">Foto 1 (antes)</label><select id="compare-a" disabled><option>Sem fotos suficientes</option></select></div>
+<div class="field"><label for="compare-b">Foto 2 (depois)</label><select id="compare-b" disabled><option>Sem fotos suficientes</option></select></div></div>
+<div id="compare-result" style="margin-top:10px"><p class="small">🔒 Comparar libera com 2 fotos salvas. Tire a primeira foto acima e toque em Salvar foto.</p></div></div>
 <div class="card"><b>Minha linha do tempo</b><div id="progress-photo-list" class="photo-grid"><p class="small">Nenhuma foto salva.</p></div></div>
 </section>
 <section id="analytics" class="hidden">
@@ -1067,7 +1077,8 @@ function renderTaf(){
 function renderCompare(){
  const photos=data.progressPhotos||[],a=$('compare-a'),b=$('compare-b'),result=$('compare-result');
  if(!a||!b||!result)return;
- if(photos.length<2){a.innerHTML=b.innerHTML='';result.innerHTML='<p class="small">Salve pelo menos duas fotos de evolução para comparar.</p>';return;}
+ if(photos.length<2){a.disabled=b.disabled=true;a.innerHTML=b.innerHTML='<option>Sem fotos suficientes</option>';result.innerHTML=photos.length===0?'<p class="small">🔒 Comparar libera com 2 fotos salvas. Você ainda não tem fotos: tire a primeira acima e toque em Salvar foto.</p>':'<p class="small">🔒 Você tem 1 foto salva. Salve mais 1 foto para liberar o antes e depois.</p>';return;}
+ a.disabled=b.disabled=false;
  const options=photos.map((p,i)=>`<option value="${i}">${esc(p.date)} · ${esc(p.angle||'Foto')}</option>`).join('');
  const prevA=a.value,prevB=b.value;
  a.innerHTML=options;b.innerHTML=options;
@@ -1355,11 +1366,27 @@ $('export-evaluation').addEventListener('click',()=>{let ev={...data.dietEvaluat
 
 
 $('progress-photo-date').value=window.FitnessCore?FitnessCore.dayKey(new Date()):today().split('/').reverse().join('-');
+let selectedPhotoFile=null,selectedPhotoUrl=null;
+function onPhotoPicked(e){
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ selectedPhotoFile=file;
+ if(selectedPhotoUrl)URL.revokeObjectURL(selectedPhotoUrl);
+ selectedPhotoUrl=URL.createObjectURL(file);
+ const preview=$('progress-photo-preview');preview.src=selectedPhotoUrl;preview.classList.remove('hidden');
+ $('progress-photo-message').textContent='Foto pronta ✅ Confira a prévia e toque em Salvar foto.';
+}
+$('progress-photo-camera').addEventListener('change',onPhotoPicked);
+$('progress-photo-file').addEventListener('change',onPhotoPicked);
 $('progress-photo-save').addEventListener('click',()=>{
- if($('progress-photo-save').disabled)return;const file=$('progress-photo-file').files[0];if($('progress-photo-date').value&&parseAnyDate($('progress-photo-date').value)>new Date()){$('progress-photo-message').textContent='A data da foto não pode ser futura.';return}$('progress-photo-save').disabled=true;setTimeout(()=>$('progress-photo-save').disabled=false,3000);
- if(!file){$('progress-photo-message').textContent='Selecione uma imagem primeiro.';return}
- if(!file.type.startsWith('image/')){$('progress-photo-message').textContent='O arquivo selecionado não é uma imagem.';return}
- if(file.size>12*1024*1024){$('progress-photo-message').textContent='A imagem deve ter até 12 MB.';return}
+ const btn=$('progress-photo-save'),msg=$('progress-photo-message');
+ if(btn.disabled)return;
+ const file=selectedPhotoFile||$('progress-photo-camera').files[0]||$('progress-photo-file').files[0];
+ if($('progress-photo-date').value&&parseAnyDate($('progress-photo-date').value)>new Date()){msg.textContent='A data da foto não pode ser futura.';return}
+ if(!file){msg.textContent='📷 Tire uma foto ou escolha da galeria primeiro, depois toque em Salvar foto.';return}
+ if(!file.type.startsWith('image/')){msg.textContent='O arquivo selecionado não é uma imagem.';return}
+ if(file.size>12*1024*1024){msg.textContent='A imagem deve ter até 12 MB.';return}
+ btn.disabled=true;btn.textContent='Salvando…';
+ const done=()=>{btn.disabled=false;btn.textContent='Salvar foto'};
  const reader=new FileReader();
  reader.onload=()=>{
   const im=new Image();
@@ -1370,12 +1397,13 @@ $('progress-photo-save').addEventListener('click',()=>{
    const src=canvas.toDataURL('image/jpeg',.78);
    data.progressPhotos=Array.isArray(data.progressPhotos)?data.progressPhotos:[];
    data.progressPhotos.push({date:$('progress-photo-date').value||(window.FitnessCore?FitnessCore.dayKey(new Date()):today().split('/').reverse().join('-')),angle:$('progress-photo-angle').value,src});
-   try{save();$('progress-photo-message').textContent='Foto adicionada.';$('progress-photo-file').value='';render()}catch(e){data.progressPhotos.pop();$('progress-photo-message').textContent='Não foi possível adicionar a foto.'}
+   try{save();msg.textContent='Foto adicionada ✅ Ela já está na sua linha do tempo abaixo.';selectedPhotoFile=null;$('progress-photo-camera').value='';$('progress-photo-file').value='';const preview=$('progress-photo-preview');preview.classList.add('hidden');preview.removeAttribute('src');if(selectedPhotoUrl){URL.revokeObjectURL(selectedPhotoUrl);selectedPhotoUrl=null}render()}catch(e){data.progressPhotos.pop();msg.textContent='Não foi possível adicionar a foto.'}
+   done();
   };
-  im.onerror=()=>$('progress-photo-message').textContent='Não foi possível ler a imagem.';
+  im.onerror=()=>{msg.textContent='Não foi possível ler a imagem.';done()};
   im.src=reader.result;
  };
- reader.onerror=()=>$('progress-photo-message').textContent='Falha ao carregar a imagem.';
+ reader.onerror=()=>{msg.textContent='Falha ao carregar a imagem.';done()};
  reader.readAsDataURL(file);
 });
 $('progress-photo-list').addEventListener('click',e=>{

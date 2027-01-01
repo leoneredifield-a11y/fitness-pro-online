@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Aba Fotos com câmera**: botão **Tirar foto agora** (abre a câmera do
+  celular) e **Escolher da galeria**, com prévia antes de salvar. Salvar
+  sem foto orienta em vez de travar. Comparar evolução fica desabilitado
+  com explicação até ter 2 fotos salvas. SW v17.
 - **Inspiração fitness sem rosto cortado**: tiles em proporção 4/5 com foco
   no rosto de cada Caveira (masculino/feminino), sem altura fixa que
   cortava a cabeça no celular e no desktop. SW v16.
