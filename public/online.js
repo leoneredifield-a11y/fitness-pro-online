@@ -114,6 +114,15 @@
   }
 
   const draftKey = () => account ? 'fitnessPro_draft_' + account.id : null;
+  // Apaga rascunhos de qualquer conta neste aparelho (logout/troca de conta
+  // em aparelho compartilhado não deixa snapshot da conta anterior).
+  function clearDrafts() {
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('fitnessPro_draft_')) localStorage.removeItem(key);
+      }
+    } catch {}
+  }
   function queueSave(snapshot) {
     pending = JSON.parse(JSON.stringify(snapshot));
     try { if (draftKey()) localStorage.setItem(draftKey(), JSON.stringify({ revision, snapshot: pending })); } catch {}
@@ -193,8 +202,18 @@
       details.textContent = [request.name, request.email, accessLabels[request.trainingAccess]].join(' · ');
       const buttons = document.createElement('span');
       buttons.className = 'actions';
-      buttons.append(action('Aprovar e enviar convite', async () => {
-        await api('/api/admin/registration-requests/' + request.id + '/approve', { method: 'POST' });
+      const paymentLabel = document.createElement('label');
+      paymentLabel.className = 'small';
+      const payment = document.createElement('input');
+      payment.type = 'checkbox';
+      paymentLabel.append(payment, document.createTextNode(' Pagamento confirmado'));
+      buttons.append(paymentLabel, action('Aprovar e enviar convite', async () => {
+        if (!payment.checked) {
+          throw new Error('Confirme o pagamento de ' + request.email + ' antes de aprovar.');
+        }
+        await api('/api/admin/registration-requests/' + request.id + '/approve', {
+          method: 'POST', body: JSON.stringify({ paymentConfirmed: true }),
+        });
         $('account-message').textContent = 'Convite enviado para ' + request.email + '.';
         await Promise.all([renderRequests(), renderUsers()]);
       }), action('Recusar', async () => {
@@ -310,6 +329,7 @@
     client = window.supabase.createClient(config.url, config.key);
     client.auth.onAuthStateChange((event, session) => {
       if (!account || session?.user.id === account.id) return;
+      clearDrafts();
       $('app-main').style.display = 'none';
       $('app-header').style.display = 'none';
       pending = undefined;
@@ -365,6 +385,7 @@
       if ((pending || syncing) && !confirm('Há alterações sem confirmação no Supabase. Sair mesmo assim?')) return;
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) return syncMessage('Não foi possível sair. Tente novamente.');
+      clearDrafts();
       pending = undefined;
       syncing = false;
       location.replace('/');

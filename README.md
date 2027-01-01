@@ -8,7 +8,9 @@ Aplicação web em português. O Render serve a interface e as rotas administrat
    - `supabase/migrations/001_initial_schema.sql` para um projeto que ainda não recebeu o esquema original.
    - `supabase/migrations/002_online_fitness_state.sql` para adicionar a integração online.
    - `supabase/migrations/003_registration_requests.sql` para habilitar solicitações públicas de cadastro na versão 6.8.
-   Execute cada migração uma única vez. Como o banco atual já recebeu as migrações 001 e 002, execute somente a 003 nesta atualização.
+   - `supabase/migrations/004_harden_grants.sql` para endurecer os grants.
+   - `supabase/migrations/005_seguranca_master_unico.sql` para MASTER único, leitura só do dono ou do MASTER, registros filhos conferindo o pai e registro da confirmação de pagamento. Se houver mais de um `owner`, ela para com erro: deixe só o MASTER e rode de novo.
+   Execute cada migração uma única vez, em ordem. A 005 inclui os grants da 004, então quem ainda não rodou a 004 pode rodar só a 005.
 2. Em Authentication, habilite o provedor Email, configure uma senha mínima de 10 caracteres e desabilite o cadastro público se o acesso for apenas por convite.
 3. Configure SMTP próprio no Supabase para enviar convites e links de recuperação aos usuários. Use os templates padrão de Invite e Reset Password, com `{{ .ConfirmationURL }}`. Desative rastreamento de cliques no provedor SMTP se ele reescrever links de autenticação.
 4. Em Authentication → Users, crie a primeira conta e confirme o e-mail. Depois, no SQL Editor, substitua o e-mail abaixo pelo da conta administrativa e confirme que a consulta retornou o ID esperado.
@@ -35,9 +37,9 @@ returning user_id;
 
 ## Fitness Pro 6.8 — solicitação de cadastro
 
-A tela inicial ganhou um formulário público de solicitação de acesso. O visitante informa nome, e-mail e área de treino (masculina ou feminina). A solicitação fica pendente; não cria usuário nem libera login automaticamente. O Master visualiza a fila em **Dados → Gerenciar usuários → Solicitações de cadastro** e usa **Aprovar e enviar convite**. A conta só é criada pelo fluxo de convite do Supabase Auth.
+A tela inicial ganhou um formulário público de solicitação de acesso. O visitante informa nome, e-mail e área de treino (masculina ou feminina). A solicitação fica pendente; não cria usuário nem libera login automaticamente. O Master visualiza a fila em **Dados → Gerenciar usuários → Solicitações de cadastro**, marca **Pagamento confirmado** (o servidor recusa aprovar sem isso) e usa **Aprovar e enviar convite**. A conta só é criada pelo fluxo de convite do Supabase Auth.
 
-A tabela `public.registration_requests` é acessível somente pelo servidor com a chave secreta. A rota pública aplica validação de campos e limite básico de solicitações por IP.
+A tabela `public.registration_requests` é acessível somente pelo servidor com a chave secreta. A rota pública aplica validação de campos e limite de 5 solicitações por IP real do cliente a cada hora. O cadastro público do Supabase continua desabilitado: ninguém cria conta sem passar pela solicitação e pela aprovação do MASTER.
 
 ## Executar localmente
 

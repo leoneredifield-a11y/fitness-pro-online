@@ -1,0 +1,49 @@
+# Changelog — Fitness Pro
+
+Registro de versões e mudanças. Datas no fuso America/Sao_Paulo.
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [Não lançado]
+
+### Segurança
+- Aprovação de solicitação de cadastro agora exige marcar **Pagamento
+  confirmado** na tela do MASTER e o servidor recusa aprovar sem isso
+  (`paymentConfirmed: true`). Com a migration 005 rodada, fica registrado
+  quem confirmou e quando.
+- Logout e troca de conta apagam os rascunhos locais (`fitnessPro_draft_*`)
+  do aparelho.
+- Limite de solicitações usa o IP real do cliente (primeiro da cadeia
+  `x-forwarded-for`), não o IP do proxy do Render — o limite deixou de ser
+  global para todo mundo.
+- Migration `005_seguranca_master_unico.sql` pronta para rodar no Supabase:
+  MASTER único, leitura de perfis/assinaturas só do dono ou do MASTER,
+  registros filhos conferindo o pai e grants mínimos.
+
+### Adicionado
+- Testes automáticos no GitHub Actions a cada push na `main` e em pull
+  request (`.github/workflows/test.yml`), incluindo testes de segurança.
+- `docs/PLANO-7.0.md` com o planejamento da próxima versão.
+
+## [6.8] — 2026-12-31
+
+### Adicionado
+- Aba **Execução**: cards dos 6 exercícios principais (agachamento, supino,
+  remada, desenvolvimento, rosca, tríceps) com passo a passo, erros comuns
+  e espaço reservado para o vídeo de demonstração.
+- PWA instalável completo: botão **Instalar app**, atalhos do ícone
+  (Treino de hoje, Registrar hidratação, Minha evolução) e cache offline
+  só da casca do app.
+- **Me motive**: 120 frases em 6 categorias, frase do dia e favoritas.
+- **Painel do Atleta**: prontidão, sono manual, fadiga por grupo muscular
+  e semana planejada.
+- Solicitação pública de acesso com aprovação do MASTER e convite por
+  e-mail (cadastro público do Supabase fechado).
+- Mapa de músculos masculino e feminino, TAF e plano Hadassa A+.
+
+### Corrigido
+- Auditoria completa de 2026-12-28: datas locais, streak, cache do
+  service worker, títulos cortados, mapa duplicado e validações.
+
+## [6.0] — 2026-11-25
+
+- Versão inicial publicada no repositório.

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import '../public/fitness-core.js';
 import { ICONS } from './icons.js';
+import { clientIp, createRateLimiter, isPaymentConfirmed } from './security.js';
 
 const { validateRegistration } = globalThis.FitnessCore;
 
@@ -98,6 +99,7 @@ async function requireOwner(req) {
     .eq('user_id', data.user.id).eq('role', 'owner').maybeSingle();
   if (role.error) throw role.error;
   if (!role.data) throw new HttpError(403, 'Acesso restrito ao Administrador Master.');
+  return data.user;
 }
 
 async function listUsers(url) {
@@ -132,28 +134,22 @@ const userRoute = new RegExp('^/api/admin/users/(' + uuid + ')(/reset)?$', 'i');
 const requestRoute = new RegExp('^/api/admin/registration-requests/(' + uuid + ')/(approve|reject)$', 'i');
 
 // Limite básico da rota pública: 5 solicitações por IP a cada hora.
-const requestAttempts = new Map();
-function clientIp(req) {
-  const chain = String(req.headers['x-forwarded-for'] ?? '').split(',').map(v => v.trim()).filter(Boolean);
-  return chain.at(-1) || req.socket.remoteAddress || 'desconhecido';
-}
+// clientIp pega o primeiro IP válido da cadeia (o cliente), não o do proxy.
+const rateLimiter = createRateLimiter();
 function checkLimit(req, bucket, max, windowMs) {
-  const key = bucket + ':' + clientIp(req);
-  const now = Date.now();
-  const attempts = (requestAttempts.get(key) ?? []).filter(time => now - time < windowMs);
-  if (attempts.length >= max) throw new HttpError(429, 'Muitas solicitações. Tente novamente mais tarde.');
-  attempts.push(now);
-  requestAttempts.set(key, attempts);
-  if (requestAttempts.size > 10000) {
-    for (const [k, v] of requestAttempts) if (!v.some(t => now - t < windowMs)) requestAttempts.delete(k);
+  try {
+    rateLimiter.check(bucket, clientIp(req), max, windowMs);
+  } catch (error) {
+    if (error.status === 429) throw new HttpError(429, error.message);
+    throw error;
   }
 }
 function checkRequestLimit(req) { checkLimit(req, 'cadastro', 5, 3600_000); }
 
 async function handleRegistrationRequest(req, res) {
+  checkRequestLimit(req);
   const validation = validateRegistration(await readJson(req));
   if (!validation.ok) throw new HttpError(400, validation.error);
-  checkRequestLimit(req);
   const { name, email, trainingAccess } = validation.value;
   const { error } = await admin.from('registration_requests').insert({
     full_name: name,
@@ -178,7 +174,10 @@ async function listRegistrationRequests() {
   };
 }
 
-async function reviewRegistrationRequest(id, decision) {
+async function reviewRegistrationRequest(id, decision, owner, body) {
+  if (decision === 'approve' && !isPaymentConfirmed(body)) {
+    throw new HttpError(400, 'Confirme o pagamento antes de aprovar e enviar o convite.');
+  }
   const { data: request, error } = await admin.from('registration_requests')
     .select('id, full_name, email, training_access')
     .eq('id', id).eq('status', 'pending').maybeSingle();
@@ -202,19 +201,29 @@ async function reviewRegistrationRequest(id, decision) {
       }
       throw invite.error;
     }
+    // Registro da confirmação de pagamento (migration 005). Antes de ela
+    // rodar, as colunas não existem: o convite já saiu, então só ignora
+    // o erro de coluna ausente em vez de falhar a aprovação.
+    const recorded = await admin.from('registration_requests')
+      .update({ payment_confirmed_at: new Date().toISOString(), payment_confirmed_by: owner.id })
+      .eq('id', id);
+    if (recorded.error && recorded.error.code !== '42703' && recorded.error.code !== 'PGRST204') {
+      console.error('Falha ao registrar confirmação de pagamento', recorded.error.code ?? 'erro');
+    }
   }
   return { ok: true };
 }
 
 async function handleAdmin(req, res, url) {
   checkLimit(req, 'admin', 120, 60_000);
-  await requireOwner(req);
+  const owner = await requireOwner(req);
   if (url.pathname === '/api/admin/registration-requests' && req.method === 'GET') {
     return send(res, 200, await listRegistrationRequests());
   }
   const review = url.pathname.match(requestRoute);
   if (review && req.method === 'POST') {
-    return send(res, 200, await reviewRegistrationRequest(review[1], review[2]));
+    const body = review[2] === 'approve' ? await readJson(req) : null;
+    return send(res, 200, await reviewRegistrationRequest(review[1], review[2], owner, body));
   }
   if (url.pathname === '/api/admin/users') {
     if (req.method === 'GET') return send(res, 200, await listUsers(url));
