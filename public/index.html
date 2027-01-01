@@ -105,6 +105,23 @@ main{max-width:1050px;margin:auto;padding:18px 18px 110px}.brand{font-size:12px;
 .muscle-card.overdue .mc-badge{background:#DC2626}
 .muscle-card .mc-warn{display:block;padding:0;margin-top:8px;color:#FCA5A5;font-weight:700;font-size:13px;line-height:1.35}
 button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px solid var(--line);display:flex;align-items:center;padding:14px 16px}button.muscle-card[data-routine] span{padding:0}.today-workout-list{margin:10px 0;padding-left:18px;line-height:1.6}
+
+/* Execução dos exercícios (vídeos em breve) */
+.exec-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.exec-chips a{color:var(--txt);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;background:rgba(26,26,30,.94)}
+.exec-chips a:active,.exec-chips a:focus{border-color:var(--green);color:var(--green)}
+.exec-card h3{margin:0 0 2px}
+.exec-target{color:var(--green);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.exec-video{position:relative;aspect-ratio:16/10;border:1px solid var(--green);border-radius:14px;margin:12px 0;background:radial-gradient(circle at 50% 35%,rgba(255,122,0,.28),rgba(13,13,15,.96) 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;box-shadow:0 0 18px rgba(255,122,0,.18) inset}
+.exec-video .exec-skull{font-size:44px;line-height:1}
+.exec-video .exec-play{width:54px;height:54px;border-radius:50%;border:2px solid var(--green);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:22px;padding-left:4px}
+.exec-video strong{font-size:15px}
+.exec-video span{color:var(--muted);font-size:12px}
+.exec-card h4{margin:14px 0 6px;font-size:14px}
+.exec-card ol,.exec-card ul{margin:0;padding-left:20px;line-height:1.55}
+.exec-card li{margin:3px 0}
+.exec-erros li::marker{color:var(--green)}
+.exec-dica{border-left:3px solid var(--green);padding:8px 10px;margin-top:12px;background:rgba(255,122,0,.08);border-radius:0 10px 10px 0;font-size:13px}
 </style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"></head>
 <body><div id="language-switcher" style="position:fixed;z-index:9999;top:10px;right:10px;display:flex;align-items:center;gap:5px;padding:6px 8px;background:#141416;border:1px solid #4A4038;border-radius:12px;color:white;font:12px system-ui"><span>Idioma</span><select id="app-language" aria-label="Idioma" style="background:#1E1B18;color:white;border:1px solid #6B5D4F;border-radius:7px;padding:8px;font-size:16px;min-height:40px"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
 
@@ -166,7 +183,7 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 </dialog>
 <header id="app-header" style="display:none"><div class="brand">FITNESS PRO · V6.8</div><div class="headline">Seu progresso começa aqui.</div><div class="muted">Treino, alimentação e evolução em um só lugar.</div><p id="sync-message" role="status" class="small"></p><button id="sync-retry" type="button" hidden>Tentar salvar novamente</button></header>
 <main id="app-main" style="display:none">
-<nav><button class="tab active" data-tab="home">Visão geral</button><button class="tab" data-tab="workout">Treinos</button><button class="tab" data-tab="food">Alimentação</button><button class="tab" data-tab="hydration">Hidratação</button><button class="tab" data-tab="progress">Evolução</button><button class="tab" data-tab="assessment">Avaliação física</button><button class="tab" data-tab="photos">Fotos</button><button class="tab" data-tab="analytics">Gráficos</button><button class="tab" data-tab="achievements">Conquistas</button><button class="tab" data-tab="taf">TAF</button><button class="tab" data-tab="coach">Assistente</button><button class="tab" data-tab="settings">Dados</button></nav>
+<nav><button class="tab active" data-tab="home">Visão geral</button><button class="tab" data-tab="workout">Treinos</button><button class="tab" data-tab="execucao">Execução</button><button class="tab" data-tab="food">Alimentação</button><button class="tab" data-tab="hydration">Hidratação</button><button class="tab" data-tab="progress">Evolução</button><button class="tab" data-tab="assessment">Avaliação física</button><button class="tab" data-tab="photos">Fotos</button><button class="tab" data-tab="analytics">Gráficos</button><button class="tab" data-tab="achievements">Conquistas</button><button class="tab" data-tab="taf">TAF</button><button class="tab" data-tab="coach">Assistente</button><button class="tab" data-tab="settings">Dados</button></nav>
 <div class="water-toast" id="water-toast" role="status">Hora de beber água. Registre um copo e continue acompanhando sua meta.</div>
 <section id="home">
 <div class="card hero"><span class="pill">PAINEL PESSOAL</span><h2>Consistência acima de tudo.</h2><p>Um treino de cada vez. Uma escolha de cada vez.</p><div class="actions"><button class="primary" data-jump="workout">Começar treino</button><button data-jump="food">Registrar refeição</button></div></div>
@@ -297,6 +314,66 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 <div class="card"><b>Registrar carga</b><div class="fields"><div class="field"><label>Exercício</label><input id="l-name" placeholder="Ex.: Supino reto"></div><div class="field"><label>Carga (kg)</label><input id="l-kg" type="number" min="0" step=".5"></div><div class="field"><label>Séries</label><input id="l-sets" type="number" min="1" value="5"></div><div class="field"><label>Repetições</label><input id="l-reps" type="number" min="1" value="12"></div></div><button class="primary" id="l-save">Salvar carga</button><div id="l-msg" class="small"></div></div>
 <div class="card"><b>Descanso entre séries</b><div class="metric" id="timer">01:30</div><div class="actions"><button class="primary" id="timer-toggle">Iniciar</button><button id="timer-reset">Reiniciar</button></div></div>
 <button class="primary wide" id="finish">Concluir treino selecionado</button><p id="finish-msg" class="small"></p></section>
+<section id="execucao" class="hidden"><h2>Execução dos exercícios</h2>
+<p class="muted">Os 6 principais, com passo a passo e erros comuns. Os vídeos do Lastro demonstrando entram aqui em breve.</p>
+<nav class="exec-chips" aria-label="Ir para o exercício"><a href="#exec-agachamento">Agachamento livre</a><a href="#exec-supino">Supino reto com barra</a><a href="#exec-remada">Remada curvada com barra</a><a href="#exec-desenvolvimento">Desenvolvimento com halteres</a><a href="#exec-rosca">Rosca direta</a><a href="#exec-triceps">Tríceps na polia com corda</a></nav>
+<article class="card exec-card" id="exec-agachamento">
+<div class="exec-target">Quadríceps · Glúteos · Posterior de coxa</div><h3>Agachamento livre</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/agachamento.jpg" src="videos/agachamento.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/agachamento.mp4" role="img" aria-label="Vídeo de execução do Agachamento livre em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>Posicione a barra sobre o trapézio (não sobre o pescoço), segure firme e tire do suporte com os dois pés.</li><li>Pés na largura dos ombros, pontas levemente para fora; trave o abdômen e o olhar à frente.</li><li>Desça empurrando o quadril para trás e dobrando os joelhos, mantendo o peito aberto e as costas retas, até a coxa ficar pelo menos paralela ao chão.</li><li>Suba empurrando o chão com o pé inteiro (calcanhar no chão), joelhos seguindo a linha das pontas dos pés, até estender quadril e joelhos sem travar com força.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Joelhos caindo para dentro na subida.</li><li>Calcanhares levantando e tronco caindo muito à frente.</li><li>Descer pouco com carga alta ou arredondar a lombar no fundo.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> Comece leve e filme de lado: técnica primeiro, carga depois. Use travas de segurança do suporte.</p>
+</article><article class="card exec-card" id="exec-supino">
+<div class="exec-target">Peitoral · Tríceps · Ombro anterior</div><h3>Supino reto com barra</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/supino.jpg" src="videos/supino.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/supino.mp4" role="img" aria-label="Vídeo de execução do Supino reto com barra em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>Deite no banco com os olhos sob a barra, pés firmes no chão e escápulas juntas e para baixo.</li><li>Pegada um pouco mais larga que os ombros, punhos retos; tire a barra e estabilize sobre o peito.</li><li>Desça controlado até a barra tocar levemente a parte média do peito, cotovelos a cerca de 45–75° do tronco.</li><li>Empurre a barra para cima e levemente para trás, até estender os braços sem bater a barra no suporte.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Quicar a barra no peito ou descer rápido demais.</li><li>Cotovelos totalmente abertos a 90°, forçando o ombro.</li><li>Tirar o glúteo do banco ou perder a firmeza das escápulas.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> Treine com parceiro ou travas de segurança, principalmente nas séries pesadas.</p>
+</article><article class="card exec-card" id="exec-remada">
+<div class="exec-target">Costas (dorsais) · Bíceps · Posterior de ombro</div><h3>Remada curvada com barra</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/remada.jpg" src="videos/remada.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/remada.mp4" role="img" aria-label="Vídeo de execução do Remada curvada com barra em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>Pés na largura do quadril, pegada na largura dos ombros; incline o tronco a cerca de 45° com costas retas e joelhos levemente dobrados.</li><li>Deixe a barra pendurada com braços estendidos e trave o abdômen.</li><li>Puxe a barra em direção ao abdômen/umbigo, levando os cotovelos para trás e juntando as escápulas.</li><li>Desça controlado até estender os braços, sem deixar o tronco balançar.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Arredondar as costas ou ficar quase em pé, virando encolhimento.</li><li>Usar impulso do quadril e da lombar para levantar a carga.</li><li>Puxar só com o bíceps, sem mover as escápulas.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> Se a lombar cansar antes das costas, reduza a carga ou troque pela remada apoiada no banco.</p>
+</article><article class="card exec-card" id="exec-desenvolvimento">
+<div class="exec-target">Ombros (deltoides) · Tríceps</div><h3>Desenvolvimento com halteres</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/desenvolvimento.jpg" src="videos/desenvolvimento.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/desenvolvimento.mp4" role="img" aria-label="Vídeo de execução do Desenvolvimento com halteres em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>Sentado com costas apoiadas ou em pé com abdômen travado, halteres na altura das orelhas e cotovelos levemente à frente do tronco.</li><li>Empurre os halteres para cima até quase se tocarem acima da cabeça, sem bater um no outro.</li><li>Desça controlado até os cotovelos ficarem na linha dos ombros ou um pouco abaixo.</li><li>Mantenha punhos retos e pescoço neutro durante todo o movimento.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Arquear a lombar e empurrar o quadril à frente para ajudar.</li><li>Descer rápido demais ou bater os halteres no topo.</li><li>Abrir demais os cotovelos para trás, forçando a articulação do ombro.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> Dor no ombro não é normal: reduza a amplitude/carga e procure avaliação profissional se persistir.</p>
+</article><article class="card exec-card" id="exec-rosca">
+<div class="exec-target">Bíceps · Antebraço</div><h3>Rosca direta</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/rosca.jpg" src="videos/rosca.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/rosca.mp4" role="img" aria-label="Vídeo de execução do Rosca direta em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>Em pé, pés na largura do quadril, barra ou halteres com pegada supinada (palmas para cima) na largura dos ombros.</li><li>Cotovelos colados ao tronco e abdômen travado.</li><li>Flexione os cotovelos levando a carga até a altura dos ombros, sem balançar o tronco.</li><li>Desça devagar até quase estender os braços, mantendo tensão no bíceps.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Balançar o tronco e usar impulso da lombar.</li><li>Deixar os cotovelos irem para frente, roubando com o ombro.</li><li>Descer soltando o peso, sem controlar a fase negativa.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> A descida controlada vale tanto quanto a subida: conte 2–3 segundos descendo.</p>
+</article><article class="card exec-card" id="exec-triceps">
+<div class="exec-target">Tríceps</div><h3>Tríceps na polia com corda</h3>
+<!-- Vídeo futuro: trocar este placeholder por <video controls playsinline poster="videos/triceps.jpg" src="videos/triceps.mp4"></video> -->
+<div class="exec-video" data-video-src="videos/triceps.mp4" role="img" aria-label="Vídeo de execução do Tríceps na polia com corda em breve">
+<div class="exec-skull" aria-hidden="true">💀</div><div class="exec-play" aria-hidden="true">▶</div>
+<strong>Vídeo em breve</strong><span>Lastro demonstrando a execução</span></div>
+<h4>Passo a passo</h4><ol><li>De frente para a polia alta, segure a corda com pegada neutra e dê um passo para trás; tronco levemente inclinado e abdômen travado.</li><li>Cotovelos colados ao tronco, antebraços paralelos ao chão na posição inicial.</li><li>Estenda os cotovelos empurrando a corda para baixo e abrindo as pontas no final, até travar levemente os braços.</li><li>Volte controlado até os antebraços passarem um pouco da paralela, sem deixar os cotovelos abrirem.</li></ol>
+<h4>Erros comuns</h4><ul class="exec-erros"><li>Abrir os cotovelos e transformar em empurrão com o peito/ombro.</li><li>Usar o peso do corpo e balançar para baixo.</li><li>Amplitude curta, sem estender nem alongar de verdade.</li></ul>
+<p class="exec-dica"><strong>Dica:</strong> Pense em mover só o antebraço: cotovelo é a dobradiça, o resto fica parado.</p>
+</article>
+<p class="small">Guia geral de técnica, não substitui avaliação de profissional de educação física. Pare se sentir dor articular e progrida a carga aos poucos.</p>
+</section>
 <section id="food" class="hidden"><h2>Alimentação</h2><p class="muted">Registre o que consumir. A meta calórica inicial é apenas demonstrativa.</p>
 
 <div class="card" id="diet-plan-card">
