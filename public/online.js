@@ -130,6 +130,13 @@
   }
 
   async function api(path, options = {}) {
+    const missingRefresh = $('missing-refresh');
+    if (missingRefresh) missingRefresh.onclick = () =>
+      renderMissingStudents().catch(error => { $('account-message').textContent = error.message; });
+    const missingDays = $('missing-days');
+    if (missingDays) missingDays.onchange = () =>
+      renderMissingStudents().catch(error => { $('account-message').textContent = error.message; });
+
     const { data: { session } } = await client.auth.getSession();
     if (!session || session.user.id !== account?.id) throw new Error('Entre novamente na sua conta.');
     const response = await fetch(path, {
@@ -184,6 +191,42 @@
     if (page > 1) rows.push(action('Página anterior', () => renderUsers(page - 1)));
     if (nextPage > page) rows.push(action('Próxima página', () => renderUsers(nextPage)));
     $('account-list').replaceChildren(...rows);
+  }
+
+
+  async function renderMissingStudents() {
+    const list = $('missing-list');
+    if (!list) return;
+    const days = $('missing-days')?.value || '7';
+    const { thresholdDays, checked, students } = await api('/api/admin/missing-students?days=' + days);
+    if (!students.length) {
+      const empty = document.createElement('p');
+      empty.className = 'small';
+      empty.textContent = 'Nenhum aluno sumido: todo mundo treinou nos últimos ' + thresholdDays +
+        ' dias (' + checked + ' aluno(s) conferido(s)). 💀';
+      list.replaceChildren(empty);
+      return;
+    }
+    const summary = document.createElement('p');
+    summary.className = 'small';
+    summary.textContent = students.length + ' aluno(s) sem treinar há ' + thresholdDays +
+      '+ dias, de ' + checked + ' conferido(s). Hora de cobrar.';
+    list.replaceChildren(summary, ...students.map(student => {
+      const row = document.createElement('div');
+      row.className = 'missing-row';
+      const title = document.createElement('b');
+      title.textContent = student.name || student.email;
+      const detail = document.createElement('div');
+      detail.className = 'small';
+      detail.textContent = [student.name ? student.email : null,
+        student.daysSinceLast === null
+          ? 'Nunca registrou treino'
+          : 'Último treino há ' + student.daysSinceLast + ' dia(s)' +
+            (student.lastWorkout ? ' (' + student.lastWorkout + ')' : ''),
+      ].filter(Boolean).join(' · ');
+      row.append(title, detail);
+      return row;
+    }));
   }
 
   async function renderRequests() {
@@ -265,6 +308,7 @@
       $('admin-users').style.display = 'block';
       renderUsers().catch(error => { $('account-message').textContent = error.message; });
       renderRequests().catch(error => { $('account-message').textContent = error.message; });
+      renderMissingStudents().catch(error => { $('account-message').textContent = error.message; });
     }
     // Atalhos do ícone do app instalado (manifest shortcuts).
     const atalho = new URLSearchParams(location.search).get('atalho');

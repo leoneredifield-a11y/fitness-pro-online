@@ -7,7 +7,7 @@ import '../public/fitness-core.js';
 import { ICONS } from './icons.js';
 import { clientIp, createRateLimiter, isPaymentConfirmed } from './security.js';
 
-const { validateRegistration } = globalThis.FitnessCore;
+const { validateRegistration, calcMissingStudents } = globalThis.FitnessCore;
 
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY } = process.env;
 const port = Number(process.env.PORT || 3000);
@@ -129,6 +129,51 @@ async function listUsers(url) {
   };
 }
 
+
+// Alerta de aluno sumido (MASTER): lê só a lista de treinos de cada conta
+// para extrair a data do último treino. A resposta leva apenas nome/e-mail
+// (já visíveis ao MASTER na lista de usuários) e dias sem treinar.
+async function listMissingStudents(url) {
+  const daysParam = Number(url.searchParams.get('days') ?? '7');
+  const thresholdDays = [3, 7, 14, 30].includes(daysParam) ? daysParam : 7;
+  const users = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 50 });
+    if (error) throw error;
+    users.push(...data.users);
+    if (!data.nextPage || data.nextPage <= page || !data.users.length) break;
+  }
+  if (!users.length) return { thresholdDays, checked: 0, students: [] };
+  const ids = users.map(user => user.id);
+  const profilesById = new Map(), protectedIds = new Set(), workoutsById = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const [profiles, roles, states] = await Promise.all([
+      admin.from('profiles').select('id, full_name').in('id', chunk),
+      admin.from('user_roles').select('user_id, role').in('user_id', chunk).neq('role', 'member'),
+      admin.from('fitness_state').select('user_id, workouts:snapshot->workouts').in('user_id', chunk),
+    ]);
+    if (profiles.error || roles.error || states.error) {
+      throw profiles.error || roles.error || states.error;
+    }
+    for (const profile of profiles.data) profilesById.set(profile.id, profile);
+    for (const role of roles.data) protectedIds.add(role.user_id);
+    for (const state of states.data) {
+      workoutsById.set(state.user_id,
+        Array.isArray(state.workouts) ? state.workouts.map(workout => workout?.date) : []);
+    }
+  }
+  const students = users.map(user => ({
+    name: profilesById.get(user.id)?.full_name || null,
+    email: user.email,
+    protected: protectedIds.has(user.id),
+    confirmed: Boolean(user.email_confirmed_at),
+    workoutDates: workoutsById.get(user.id) || [],
+  }));
+  const checked = students.filter(student => !student.protected && student.confirmed).length;
+  return { thresholdDays, checked, students: calcMissingStudents(students, thresholdDays) };
+}
+
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const userRoute = new RegExp('^/api/admin/users/(' + uuid + ')(/reset)?$', 'i');
 const requestRoute = new RegExp('^/api/admin/registration-requests/(' + uuid + ')/(approve|reject)$', 'i');
@@ -217,6 +262,9 @@ async function reviewRegistrationRequest(id, decision, owner, body) {
 async function handleAdmin(req, res, url) {
   checkLimit(req, 'admin', 120, 60_000);
   const owner = await requireOwner(req);
+  if (url.pathname === '/api/admin/missing-students' && req.method === 'GET') {
+    return send(res, 200, await listMissingStudents(url));
+  }
   if (url.pathname === '/api/admin/registration-requests' && req.method === 'GET') {
     return send(res, 200, await listRegistrationRequests());
   }

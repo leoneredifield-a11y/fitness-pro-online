@@ -122,6 +122,20 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 .exec-card li{margin:3px 0}
 .exec-erros li::marker{color:var(--green)}
 .exec-dica{border-left:3px solid var(--green);padding:8px 10px;margin-top:12px;background:rgba(255,122,0,.08);border-radius:0 10px 10px 0;font-size:13px}
+
+/* Treino de hoje em destaque + atributos do atleta */
+.today-highlight{border:2px solid rgba(255,122,0,.65);background:linear-gradient(140deg,#241A10,#141416 60%);box-shadow:0 0 24px rgba(255,122,0,.16)}
+.today-highlight h3{font-size:clamp(22px,6vw,30px);line-height:1.15}
+.today-highlight .today-workout-list{font-size:14px}
+.today-highlight #today-workout-btn{min-height:52px;font-size:16px}
+.attributes-card{border:1px solid rgba(255,122,0,.4);background:linear-gradient(150deg,#17130F,#1A1A1E 55%)}
+.attribute-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media(min-width:760px){.attribute-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.attribute-box{background:#141416;border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.attribute-num{font-size:44px;font-weight:900;line-height:1;color:#FF7A00}
+.attribute-num small{font-size:16px;color:var(--muted);font-weight:700}
+.attribute-box .bar{margin:9px 0}
+.missing-row{border-left:3px solid #DC2626;padding:8px 10px;margin:8px 0;background:rgba(220,38,38,.08);border-radius:0 10px 10px 0}
 </style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"></head>
 <body><div id="language-switcher" style="position:fixed;z-index:9999;top:10px;right:10px;display:flex;align-items:center;gap:5px;padding:6px 8px;background:#141416;border:1px solid #4A4038;border-radius:12px;color:white;font:12px system-ui"><span>Idioma</span><select id="app-language" aria-label="Idioma" style="background:#1E1B18;color:white;border:1px solid #6B5D4F;border-radius:7px;padding:8px;font-size:16px;min-height:40px"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
 
@@ -187,6 +201,19 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 <div class="water-toast" id="water-toast" role="status">Hora de beber água. Registre um copo e continue acompanhando sua meta.</div>
 <section id="home">
 <div class="card hero"><span class="pill">PAINEL PESSOAL</span><h2>Consistência acima de tudo.</h2><p>Um treino de cada vez. Uma escolha de cada vez.</p><div class="actions"><button class="primary" data-jump="workout">Começar treino</button><button data-jump="food">Registrar refeição</button></div></div>
+<div class="card today-highlight" id="today-workout-card"><div class="row"><b>⚡ Treino de hoje — sem dúvida, é esse</b><span class="pill">1 TOQUE</span></div><h3 id="today-workout-title" style="margin:10px 0 4px">Escolha seu treino</h3><p class="small" id="today-workout-desc" style="margin:0"></p><ul class="today-workout-list small" id="today-workout-list"></ul><button class="primary wide" id="today-workout-btn" type="button">Escolher treino</button></div>
+
+<div class="card attributes-card" id="athlete-attributes">
+ <span class="pill">ATRIBUTOS DO ATLETA</span>
+ <h2 style="margin:9px 0 4px">Força · Resistência · Constância</h2>
+ <p class="small" style="margin:0">Calculados só dos seus registros reais: cargas, testes do TAF e dias treinados. Sem registro, sem número inventado — a Caveira cobra o lançamento.</p>
+ <div class="attribute-grid">
+  <div class="attribute-box"><div class="row small"><b>💪 Força</b><span id="attr-forca-level">Sem registro</span></div><div class="attribute-num"><span id="attr-forca">—</span><small>/100</small></div><div class="bar"><span id="attr-forca-bar" style="width:0%"></span></div><div class="small" id="attr-forca-detail">Registre cargas nos exercícios para liberar.</div></div>
+  <div class="attribute-box"><div class="row small"><b>🏃 Resistência</b><span id="attr-resistencia-level">Sem registro</span></div><div class="attribute-num"><span id="attr-resistencia">—</span><small>/100</small></div><div class="bar"><span id="attr-resistencia-bar" style="width:0%"></span></div><div class="small" id="attr-resistencia-detail">Registre um teste no TAF para liberar.</div></div>
+  <div class="attribute-box"><div class="row small"><b>🔥 Constância</b><span id="attr-constancia-level">Sem registro</span></div><div class="attribute-num"><span id="attr-constancia">—</span><small>/100</small></div><div class="bar"><span id="attr-constancia-bar" style="width:0%"></span></div><div class="small" id="attr-constancia-detail">Conclua o primeiro treino para liberar.</div></div>
+ </div>
+</div>
+
 
 
 <div class="card athlete-panel" id="athlete-panel">
@@ -240,7 +267,6 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
  </div>
 </div>
 
-<div class="card" id="today-workout-card"><div class="row"><b>⚡ Treino de hoje</b><span class="pill">1 TOQUE</span></div><h3 id="today-workout-title" style="margin:10px 0 4px">Escolha seu treino</h3><p class="small" id="today-workout-desc" style="margin:0"></p><ul class="today-workout-list small" id="today-workout-list"></ul><button class="primary wide" id="today-workout-btn" type="button">Escolher treino</button></div>
 
 <div class="card mascot-card" id="fitness-mascot" style="overflow:hidden;position:relative;background:linear-gradient(120deg,#0A0A0C,#241A10 65%,#0A0A0C);border:1px solid rgba(255,122,0,.35);">
  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,46%);gap:10px;align-items:center">
@@ -541,6 +567,12 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
   <div id="account-message" role="status" class="small" style="margin-top:8px"></div>
   <div id="account-list" style="margin-top:10px"></div>
   <hr style="border-color:var(--line);margin:14px 0">
+  <div class="row"><b>🚨 Alerta de aluno sumido</b><span class="pill">MASTER</span></div>
+  <p class="small">Alunos confirmados sem treino registrado no período. Só nome, e-mail e dias desde o último treino — nenhum outro dado do aluno.</p>
+  <div class="fields"><div class="field"><label for="missing-days">Sem treinar há pelo menos</label><select id="missing-days"><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select></div></div>
+  <button id="missing-refresh" type="button" class="primary">Atualizar alerta</button>
+  <div id="missing-list" style="margin-top:10px"><p class="small">Carregando…</p></div>
+  <hr style="border-color:var(--line);margin:14px 0">
   <div class="row"><b>Solicitações de cadastro</b><span class="pill">MASTER</span></div>
   <p class="small">Pedidos públicos aguardando sua aprovação. Marque “Pagamento confirmado” e aprove para enviar o convite por e-mail.</p>
   <div id="registration-list" style="margin-top:10px"></div>
@@ -731,6 +763,26 @@ function athleteWeekWorkouts(){
  const monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));
  const sunday=new Date(monday);sunday.setDate(monday.getDate()+7);
  return (data.workouts||[]).filter(w=>{const d=parseAnyDate(w.date);return d&&d>=monday&&d<sunday}).length;
+}
+
+function renderAthleteAttributes(){
+ if(!window.FitnessCore||!$('athlete-attributes'))return;
+ const attrs=FitnessCore.calcAthleteAttributes({
+  workoutDates:(data.workouts||[]).map(w=>w.date),
+  loads:data.loads||[],
+  tafEntries:data.taf?.entries||[],
+  tafGoals:data.taf?.goals||{},
+  weeklyGoal:data.weeklyWorkoutGoal,
+ });
+ const fill=(key,attr,detail)=>{
+  $(key).textContent=attr.score===null?'—':attr.score;
+  $(key+'-level').textContent=attr.level;
+  $(key+'-bar').style.width=(attr.score===null?0:attr.score)+'%';
+  if(attr.detail)$(key+'-detail').textContent=detail(attr.detail);
+ };
+ fill('attr-forca',attrs.forca,d=>d.exercises+' exercício(s) com carga · '+d.recordsLast28+' registro(s) em 28 dias · volume '+d.volumeLast28.toLocaleString('pt-BR')+' kg · maior carga '+String(d.maxKg).replace('.',',')+' kg.');
+ fill('attr-resistencia',attrs.resistencia,d=>d.tests+' teste(s) TAF'+(d.bestPaceMinPerKm?' · melhor ritmo '+String(d.bestPaceMinPerKm).replace('.',',')+' min/km':'')+(d.bestPushups?' · flexões '+d.bestPushups:'')+(d.bestSitups?' · abdominais '+d.bestSitups:'')+(d.bestPullups?' · barra '+d.bestPullups:'')+', contra suas metas.');
+ fill('attr-constancia',attrs.constancia,d=>d.workoutDaysLast28+' de '+d.planned28+' dias planejados em 28 dias · sequência atual de '+d.streak+' dia(s).');
 }
 function renderAthletePanel(){
  if(!window.FitnessCore||!$('athlete-panel'))return;
@@ -999,7 +1051,7 @@ function renderFitnessExtras(){
  ];
  const pts=$('achievement-points');if(pts)pts.textContent=points;
  const list=$('achievement-list');if(list)list.innerHTML=achievements.map(a=>`<div class="achievement ${a[2]?'':'locked'}"><div class="medal">${a[0]}</div><b>${a[1]}</b><div class="small">${a[2]?'Conquistada':a[3]}</div></div>`).join('');
- renderStreak();renderMuscleMap();renderTodayWorkout();renderAthletePanel();renderTaf();renderCompare();
+ renderStreak();renderMuscleMap();renderTodayWorkout();renderAthleteAttributes();renderAthletePanel();renderTaf();renderCompare();
  const summary=$('analytics-summary');if(summary)summary.textContent=`${recent.length} treino(s) nos últimos 7 dias · ${(data.weights||[]).length} registro(s) de peso · ${data.progressPhotos.length} foto(s) de evolução · ${points} pontos acumulados.`;
 }
 

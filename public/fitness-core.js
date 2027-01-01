@@ -366,5 +366,147 @@
     return MOTIVATION_QUOTES[seed % MOTIVATION_QUOTES.length];
   }
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries };
+
+  // --- Atributos do atleta (conceito Caveira, só dos registros reais) ---
+  function parseAnyDateValue(value) {
+    const text = String(value || '');
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(text)
+      ? new Date(text + 'T00:00:00') : parseBrDate(text);
+    if (!parsed || Number.isNaN(parsed.getTime())) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text) && dayKey(parsed) !== text) return null;
+    parsed.setHours(0, 0, 0, 0);
+    return parsed;
+  }
+
+  function attributeLevel(score) {
+    if (score === null) return 'Sem registro';
+    return score >= 85 ? 'Elite' : score >= 65 ? 'Forte' : score >= 40 ? 'Em evolução' : 'Começando';
+  }
+
+  // Força: cargas registradas (variedade, frequência e volume dos últimos
+  // 28 dias). Resistência: melhores marcas do TAF contra as metas do próprio
+  // usuário. Constância: dias treinados em 28 dias contra a meta semanal +
+  // sequência atual. Sem registro da fonte, o atributo volta null — a tela
+  // mostra "sem registro" em vez de inventar número.
+  function calcAthleteAttributes(input, today) {
+    const { workoutDates, loads, tafEntries, tafGoals, weeklyGoal } = input || {};
+    const cursor = today ? new Date(today) : new Date();
+    cursor.setHours(0, 0, 0, 0);
+    const ageDays = date => Math.round((cursor - date) / 86400000);
+
+    const workoutDays = new Set();
+    for (const value of workoutDates || []) {
+      const parsed = parseAnyDateValue(value);
+      if (parsed && ageDays(parsed) >= 0) workoutDays.add(dayKey(parsed));
+    }
+    let constancia = { score: null, level: 'Sem registro', detail: null };
+    if (workoutDays.size) {
+      const last28 = [...workoutDays].filter(key => ageDays(parseAnyDateValue(key)) < 28).length;
+      const goal = Number(weeklyGoal) > 0 ? Number(weeklyGoal) : 5;
+      const planned28 = goal * 4;
+      const streak = calcStreak([...workoutDays], cursor);
+      const score = Math.round(clamp(
+        Math.min(1, last28 / planned28) * 70 + Math.min(1, streak / 14) * 30, 0, 100));
+      constancia = {
+        score, level: attributeLevel(score),
+        detail: { workoutDaysLast28: last28, planned28, streak, totalWorkoutDays: workoutDays.size },
+      };
+    }
+
+    const validLoads = (loads || []).filter(load => {
+      const kg = Number(load?.kg), sets = Number(load?.sets), reps = Number(load?.reps);
+      return String(load?.name || '').trim() && Number.isFinite(kg) && kg > 0 && kg <= 1000 &&
+        Number.isInteger(sets) && sets >= 1 && sets <= 100 &&
+        Number.isInteger(reps) && reps >= 1 && reps <= 500 && parseAnyDateValue(load.date);
+    });
+    let forca = { score: null, level: 'Sem registro', detail: null };
+    if (validLoads.length) {
+      const recent = validLoads.filter(load => {
+        const age = ageDays(parseAnyDateValue(load.date));
+        return age >= 0 && age < 28;
+      });
+      const exercises = new Set(validLoads.map(load => String(load.name).trim().toLowerCase()));
+      const volume28 = recent.reduce((total, load) =>
+        total + Number(load.kg) * Number(load.sets) * Number(load.reps), 0);
+      const maxKg = Math.max(...validLoads.map(load => Number(load.kg)));
+      const score = Math.round(clamp(
+        Math.min(1, exercises.size / 8) * 40 +
+        Math.min(1, recent.length / 12) * 30 +
+        Math.min(1, volume28 / 20000) * 30, 0, 100));
+      forca = {
+        score, level: attributeLevel(score),
+        detail: { exercises: exercises.size, recordsLast28: recent.length,
+          volumeLast28: Math.round(volume28), maxKg, totalRecords: validLoads.length },
+      };
+    }
+
+    const goals = tafGoals || {};
+    const components = [];
+    let bestPace = null, bestPushups = 0, bestSitups = 0, bestPullups = 0, tafCount = 0;
+    for (const entry of tafEntries || []) {
+      if (!entry || typeof entry !== 'object') continue;
+      const runKm = Number(entry.runKm), runMin = Number(entry.runMin);
+      const has = (runKm > 0 && runMin > 0) || Number(entry.pushups) > 0 ||
+        Number(entry.situps) > 0 || Number(entry.pullups) > 0;
+      if (!has) continue;
+      tafCount += 1;
+      if (runKm > 0 && runMin > 0) {
+        const pace = runMin / runKm;
+        if (bestPace === null || pace < bestPace) bestPace = pace;
+      }
+      bestPushups = Math.max(bestPushups, Number(entry.pushups) || 0);
+      bestSitups = Math.max(bestSitups, Number(entry.situps) || 0);
+      bestPullups = Math.max(bestPullups, Number(entry.pullups) || 0);
+    }
+    if (bestPace !== null && Number(goals.runKm) > 0 && Number(goals.runMin) > 0) {
+      components.push(clamp((Number(goals.runMin) / Number(goals.runKm)) / bestPace, 0, 1));
+    }
+    if (bestPushups > 0 && Number(goals.pushups) > 0) components.push(clamp(bestPushups / Number(goals.pushups), 0, 1));
+    if (bestSitups > 0 && Number(goals.situps) > 0) components.push(clamp(bestSitups / Number(goals.situps), 0, 1));
+    if (bestPullups > 0 && Number(goals.pullups) > 0) components.push(clamp(bestPullups / Number(goals.pullups), 0, 1));
+    let resistencia = { score: null, level: 'Sem registro', detail: null };
+    if (components.length) {
+      const score = Math.round(clamp(
+        components.reduce((total, value) => total + value, 0) / components.length * 100, 0, 100));
+      resistencia = {
+        score, level: attributeLevel(score),
+        detail: { tests: tafCount, bestPaceMinPerKm: bestPace === null ? null : Math.round(bestPace * 100) / 100,
+          bestPushups, bestSitups, bestPullups },
+      };
+    }
+    return { forca, resistencia, constancia };
+  }
+
+  // Alerta de aluno sumido (MASTER): contas confirmadas, fora da equipe,
+  // sem treino registrado há pelo menos thresholdDays dias (ou nunca).
+  // Só devolve nome/e-mail já visíveis ao MASTER + dias desde o último treino.
+  function calcMissingStudents(students, thresholdDays, today) {
+    const threshold = [3, 7, 14, 30].includes(Number(thresholdDays)) ? Number(thresholdDays) : 7;
+    const missing = [];
+    for (const student of students || []) {
+      if (!student || student.protected || !student.confirmed) continue;
+      const dates = Array.isArray(student.workoutDates) ? student.workoutDates : [];
+      const days = daysSinceLast(dates, today);
+      if (days === null || days >= threshold) {
+        let lastWorkout = null, latest = null;
+        for (const value of dates) {
+          const parsed = parseAnyDateValue(value);
+          if (parsed && (!latest || parsed > latest)) { latest = parsed; lastWorkout = value; }
+        }
+        missing.push({
+          name: student.name || null, email: student.email || null,
+          daysSinceLast: days, lastWorkout,
+        });
+      }
+    }
+    missing.sort((a, b) => {
+      if (a.daysSinceLast === null && b.daysSinceLast === null) return 0;
+      if (a.daysSinceLast === null) return -1;
+      if (b.daysSinceLast === null) return 1;
+      return b.daysSinceLast - a.daysSinceLast;
+    });
+    return missing;
+  }
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

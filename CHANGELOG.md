@@ -5,6 +5,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Atributos do atleta** (Força, Resistência e Constância) na Visão geral,
+  calculados só dos registros reais: cargas, melhores marcas do TAF contra
+  as metas do usuário e dias treinados em 28 dias. Sem registro, mostra
+  "sem registro" em vez de inventar número.
+- **Alerta de aluno sumido** na área do MASTER: alunos confirmados sem
+  treino registrado há 3/7/14/30 dias, só com nome, e-mail e dias desde o
+  último treino.
+- **Treino de hoje em destaque** logo no topo da Visão geral.
+
 ### Segurança
 - Aprovação de solicitação de cadastro agora exige marcar **Pagamento
   confirmado** na tela do MASTER e o servidor recusa aprovar sem isso
