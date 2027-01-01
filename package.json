@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@supabase/supabase-js": "^2.0.0"
+    "@supabase/supabase-js": "^2.0.0",
+    "web-push": "4.0.0"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",

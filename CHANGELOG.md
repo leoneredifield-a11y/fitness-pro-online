@@ -6,6 +6,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Push na tela de bloqueio (app fechado)**: remetente e agendador Web
+  Push no servidor usando a migration 006. A chave privada VAPID é derivada
+  no servidor do segredo já presente no ambiente (ou de
+  `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`, se configuradas) —
+  nunca vai para o cliente nem para o repositório. Agendador a cada minuto
+  enquanto o servidor está acordado, no fuso do aparelho de cada usuário;
+  no Render Free pode atrasar se o servidor estiver dormindo (treino com
+  até 3h de atraso, depois desiste). Rotas autenticadas de assinar, cancelar
+  e testar; assinatura morta (404/410) é apagada. SW v15.
 - **Modo treino enxuto (3 segundos)**: no topo da aba Treinos, um exercício
   por vez em liquid glass Caveira — nome grande, reps da série em número
   gigante, última carga registrada, próximo passo e botões grandes de

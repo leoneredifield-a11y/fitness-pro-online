@@ -1,5 +1,5 @@
 // Service worker do Fitness Pro: cache apenas do shell, nunca de /api/*.
-const CACHE = 'fitness-pro-v14';
+const CACHE = 'fitness-pro-v15';
 const SHELL = [
   '/',
   '/online.js',
@@ -49,7 +49,7 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || 'Hora de cuidar do seu treino.',
     icon: '/icon-192.png', badge: '/icon-192.png',
-    data: { tab: data.tab || 'home' },
+    tag: data.tag || 'fitness-pro', data: { tab: data.tab || 'home' },
   }));
 });
 

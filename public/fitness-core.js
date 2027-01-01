@@ -512,6 +512,11 @@
   // Lembretes (água e treino): lógica pura de horários, testável.
   const validTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : null;
   const timeToMinutes = v => { const t = validTime(v); return t ? Number(t.slice(0,2))*60 + Number(t.slice(3)) : null; };
+  function validTimezone(v) {
+    if (typeof v !== 'string' || v.length > 60) return 'America/Sao_Paulo';
+    try { new Intl.DateTimeFormat('en-US', { timeZone: v }); return v; }
+    catch { return 'America/Sao_Paulo'; }
+  }
   function sanitizeReminders(raw) {
     const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const days = Array.isArray(r.workoutDays)
@@ -524,6 +529,7 @@
       workoutDays: days,
       lastWaterAt: Number.isFinite(Number(r.lastWaterAt)) && Number(r.lastWaterAt) > 0 ? Number(r.lastWaterAt) : null,
       lastWorkoutKey: /^\d{4}-\d{2}-\d{2}$/.test(String(r.lastWorkoutKey || '')) ? String(r.lastWorkoutKey) : null,
+      timezone: validTimezone(r.timezone),
     };
   }
   function waterReminderDue(cfg, now) {

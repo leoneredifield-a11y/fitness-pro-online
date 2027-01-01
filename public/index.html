@@ -359,7 +359,7 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
   <button id="rem-test">Testar notificação</button>
  </div>
  <p class="small" id="reminders-status" style="margin-top:10px"></p>
- <p class="small muted">Com o app aberto ou instalado, o lembrete aparece na tela. Com o app fechado, depende da notificação push do aparelho: o servidor de push ainda aguarda a ativação (migration 006) e, no plano gratuito, pode atrasar se o servidor estiver dormindo. Sem promessa de entrega garantida.</p>
+ <p class="small muted">Com permissão de notificação e o app instalado, o lembrete chega na tela de bloqueio mesmo com o app fechado. No plano gratuito o servidor pode dormir e o lembrete atrasar até ele acordar. Sem promessa de entrega garantida.</p>
 </div>
 
 <div class="card" id="daily-dashboard">
@@ -522,7 +522,7 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 <div style="margin-top:14px"><b>Histórico de hoje</b><div id="water-history" class="small" style="margin-top:8px">Nenhum consumo registrado hoje.</div></div>
 <div class="water-controls"><div class="field"><label for="water-goal">Meta diária (ml)</label><input id="water-goal" type="number" min="500" max="10000" step="250" value="2500"></div><div class="field"><label for="water-reminder-interval">Lembrete a cada</label><select id="water-reminder-interval"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120" selected>2 horas</option><option value="180">3 horas</option></select></div></div>
 <div class="actions" style="margin-top:10px"><button class="primary" id="water-reminder-toggle">Ativar lembretes</button><span class="small" id="water-reminder-status" style="align-self:center">Lembretes desativados</span></div>
-<p class="small">O lembrete funciona enquanto o Fitness Pro estiver aberto neste navegador. Notificações do sistema dependem da permissão do navegador. A meta de hidratação é individual e pode variar com clima, atividade física e condições de saúde.</p></div>
+<p class="small">Com permissão de notificação e o app instalado, o lembrete chega mesmo com o app fechado (pode atrasar se o servidor gratuito estiver dormindo). A meta de hidratação é individual e pode variar com clima, atividade física e condições de saúde.</p></div>
 </section>
 <section id="progress" class="hidden"><h2>Evolução</h2><div class="card"><b>Registrar peso</b><div class="fields"><div class="field"><label>Peso (kg)</label><input id="w-input" type="number" min="1" step=".1" placeholder="Ex.: 78.5"></div></div><button class="primary" id="w-save">Salvar peso</button><p id="w-msg" class="small"></p></div>
 <div class="card"><b>Histórico de peso</b><div id="w-list" class="small">Sem registros.</div></div>
@@ -1227,14 +1227,15 @@ function remindersPlatform(){
  const ios=/iphone|ipad|ipod/i.test(ua), android=/android/i.test(ua);
  if(!('Notification' in window))return 'Este navegador não suporta notificações. O aviso aparece só dentro do app, aberto.';
  if(ios&&!standalone)return 'iPhone: instale o app (Compartilhar → Adicionar à Tela de Início) para receber notificação. Sem instalar, só aviso dentro do app.';
- if(ios)return 'iPhone com app instalado: notificação local funciona com permissão (iOS 16.4+).';
- if(android&&standalone)return 'Android com app instalado: notificação local funciona com permissão.';
+ if(ios)return 'iPhone com app instalado: com permissão, o lembrete chega na tela de bloqueio mesmo com o app fechado (iOS 16.4+).';
+ if(android&&standalone)return 'Android com app instalado: com permissão, o lembrete chega na tela de bloqueio mesmo com o app fechado.';
  if(android)return 'Android: instale o app para a notificação funcionar melhor. No navegador, depende da permissão.';
  return 'Neste aparelho, o lembrete funciona com permissão de notificação e o app aberto ou instalado.';
 }
 function renderReminders(){
  if(!$('reminders-card'))return;
  const r=data.reminders;
+ try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;if(tz&&r.timezone!==tz){r.timezone=tz;save()}}catch(e){}
  $('reminders-platform').textContent=remindersPlatform();
  $('rem-water-interval').value=String(data.waterReminderMinutes);
  $('rem-water-start').value=r.waterStart;$('rem-water-end').value=r.waterEnd;
@@ -1270,13 +1271,17 @@ async function askNotificationPermission(){
 async function trySubscribePush(){
  try{
   const cfg=await fetch('/api/push/config').then(r=>r.json()).catch(()=>null);
-  if(!cfg||!cfg.configured||!cfg.publicKey)return; // gated: migration 006/VAPID pendente
+  if(!cfg||!cfg.configured||!cfg.publicKey)return false;
   const reg=await navigator.serviceWorker.ready;
-  if(!reg.pushManager)return;
+  if(!reg.pushManager)return false;
   const key=Uint8Array.from(atob(cfg.publicKey.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-cfg.publicKey.length%4)%4)),c=>c.charCodeAt(0));
-  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  let sub=await reg.pushManager.getSubscription();
+  const current=sub&&sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+  if(sub&&(!current||current.length!==key.length||current.some((v,i)=>v!==key[i]))){await sub.unsubscribe();sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   if(window.fitnessApi)await window.fitnessApi('/api/push/subscribe',{method:'POST',body:JSON.stringify(sub.toJSON())});
- }catch(e){/* push fechado é bônus gated; lembrete local segue valendo */}
+  return true;
+ }catch(e){return false} // sem push, o lembrete local com o app aberto segue valendo
 }
 function checkReminders(){
  if(!window.FitnessCore)return;
@@ -1302,8 +1307,9 @@ $('rem-water-toggle').onclick=async()=>{if(!data.waterReminderEnabled){await ask
 $('water-reminder-toggle').onclick=async()=>{if(!data.waterReminderEnabled){await askNotificationPermission();data.waterReminderEnabled=true;data.reminders.lastWaterAt=Date.now()}else data.waterReminderEnabled=false;save();render()};
 $('rem-workout-toggle').onclick=async()=>{if(!data.reminders.workoutEnabled){await askNotificationPermission();data.reminders.workoutEnabled=true}else data.reminders.workoutEnabled=false;save();renderReminders();checkReminders()};
 $('rem-permission').onclick=()=>askNotificationPermission();
-$('rem-test').onclick=async()=>{const perm=await askNotificationPermission();const ok=await showReminder('Fitness Pro · Teste','Notificação funcionando. Bora treinar e beber água.','home');$('reminders-status').textContent=ok?'Teste enviado: confira a notificação do aparelho.':'Sem notificação do aparelho (permissão: '+perm+'). O aviso dentro do app apareceu no topo.'};
+$('rem-test').onclick=async()=>{const perm=await askNotificationPermission();if(perm==='granted'&&window.fitnessApi){try{await trySubscribePush();const r=await window.fitnessApi('/api/push/test',{method:'POST',body:'{}'});if(r&&r.sent>0){$('reminders-status').textContent='Push de teste enviado pelo servidor: feche o app e confira a tela de bloqueio.';return}}catch(e){}}const ok=await showReminder('Fitness Pro · Teste','Notificação funcionando. Bora treinar e beber água.','home');$('reminders-status').textContent=ok?'Teste local enviado: confira a notificação do aparelho.':'Sem notificação do aparelho (permissão: '+perm+'). O aviso dentro do app apareceu no topo.'};
 checkReminders();
+if(('Notification' in window)&&Notification.permission==='granted')trySubscribePush();
 
 $('w-save').onclick=()=>{let v=+$('w-input').value;if(!(v>=20&&v<=400))return $('w-msg').textContent='Informe um peso válido entre 20 e 400 kg.';if(data.weights.some(x=>x.value===v&&isTodayDate(x.date)))return $('w-msg').textContent='Esse peso já foi registrado hoje.';data.weights.push({value:v,date:today()});$('w-input').value='';save();render();$('w-msg').textContent='Peso registrado.'};
 $('measure-save').onclick=()=>{let vals={Cintura:$('measure-waist').value,Peito:$('measure-chest').value,Braço:$('measure-arm').value,Coxa:$('measure-leg').value};Object.keys(vals).forEach(k=>{if(vals[k]==='')delete vals[k]});if(!Object.keys(vals).length)return $('measure-list').textContent='Informe ao menos uma medida.';if(Object.values(vals).some(v=>!(+v>=1&&+v<=300)))return $('measure-list').textContent='Medidas devem ficar entre 1 e 300 cm.';data.measures.push({date:today(),values:vals});save();render();$('measure-list').textContent='Medidas registradas.'};

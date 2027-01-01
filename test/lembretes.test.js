@@ -45,10 +45,10 @@ test('card de lembretes, SW push/clique e push gated no servidor', () => {
     'rem-workout-time', 'rem-workout-days', 'rem-permission', 'rem-test', 'reminders-platform']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
-  assert.ok(html.includes('migration 006'));
+  assert.ok(html.includes('tela de bloqueio'));
   assert.ok(sw.includes("addEventListener('push'"));
   assert.ok(sw.includes("addEventListener('notificationclick'"));
-  assert.ok(sw.includes('fitness-pro-v14'));
+  assert.ok(sw.includes('fitness-pro-v15'));
   assert.ok(server.includes('/api/push/config'));
   assert.ok(server.includes('/api/push/subscribe'));
   assert.ok(server.includes('VAPID_PUBLIC_KEY'));

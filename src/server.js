@@ -3,9 +3,11 @@ import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
+import * as webpush from 'web-push';
 import '../public/fitness-core.js';
 import { ICONS } from './icons.js';
 import { clientIp, createRateLimiter, isPaymentConfirmed } from './security.js';
+import { PUSH_PAYLOADS, resolveVapid, runPushTick, validSubscription } from './push.js';
 
 const { validateRegistration, calcMissingStudents } = globalThis.FitnessCore;
 
@@ -34,6 +36,62 @@ const clientOptions = {
 const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, clientOptions);
 const auth = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, clientOptions);
 const redirectTo = new URL('/?senha=1', appOrigin).href;
+
+// Web Push (lembrete na tela de bloqueio com o app fechado). A chave
+// privada nunca sai do servidor: vem de VAPID_PUBLIC_KEY/PRIVATE_KEY se
+// configuradas, senão é derivada do segredo já presente no ambiente.
+const vapid = resolveVapid(process.env, SUPABASE_SECRET_KEY);
+webpush.setVapidDetails(
+  process.env.VAPID_SUBJECT ||
+    (appOrigin.startsWith('https://') ? appOrigin : 'https://fitness-pro-xv8m.onrender.com'),
+  vapid.publicKey, vapid.privateKey);
+
+async function sendPush(sub, payload) {
+  try {
+    await webpush.sendNotification(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+      JSON.stringify(payload), { TTL: 3600, urgency: 'normal' });
+    return 'sent';
+  } catch (error) {
+    if (error.statusCode === 404 || error.statusCode === 410) return 'gone';
+    console.error('Falha no push', error.statusCode ?? error.code ?? 'erro');
+    return 'failed';
+  }
+}
+
+async function sendPushToUser(userId, payload) {
+  const { data, error } = await admin.from('push_subscriptions')
+    .select('endpoint, p256dh, auth').eq('user_id', userId).limit(10);
+  if (error) throw error;
+  let sent = 0;
+  for (const sub of data || []) {
+    const result = await sendPush(sub, payload);
+    if (result === 'sent') sent++;
+    if (result === 'gone') {
+      await admin.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    }
+  }
+  return sent;
+}
+
+// Agendador honesto no Render Free: roda a cada minuto enquanto o
+// servidor está acordado; dormindo, nada sai até ele acordar (aí o tick
+// de retomada envia o que venceu, treino com até 3h de atraso).
+const pushMemory = new Map();
+let pushTickRunning = false;
+async function pushTick() {
+  if (pushTickRunning) return;
+  pushTickRunning = true;
+  try {
+    await runPushTick({ admin, send: sendPush, memory: pushMemory });
+  } catch (error) {
+    console.error('Falha no agendador de push', error.code ?? error.name ?? 'erro');
+  } finally {
+    pushTickRunning = false;
+  }
+}
+setTimeout(pushTick, 15000).unref();
+setInterval(pushTick, 60000).unref();
 
 const html = (await readFile(new URL('../public/index.html', import.meta.url), 'utf8')).replace(/\r\n?/g, '\n');
 const hashes = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))
@@ -365,26 +423,38 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, redirectTo });
     }
     if (url.pathname === '/api/push/config' && ['GET', 'HEAD'].includes(req.method)) {
-      // Push com app fechado só existe com VAPID configurado no servidor
-      // e a migration 006 rodada; sem isso, a interface avisa com honestidade.
-      return send(res, 200, { configured: Boolean(process.env.VAPID_PUBLIC_KEY),
-        publicKey: process.env.VAPID_PUBLIC_KEY || null });
+      return send(res, 200, { configured: true, publicKey: vapid.publicKey });
     }
     if (url.pathname === '/api/push/subscribe' && req.method === 'POST') {
+      checkLimit(req, 'push', 60, 3600_000);
       const user = await requireUser(req);
-      if (!process.env.VAPID_PUBLIC_KEY) throw new HttpError(503, 'Push ainda não ativado no servidor (migration 006/VAPID pendente).');
+      const sub = validSubscription(await readJson(req));
+      if (!sub) throw new HttpError(400, 'Assinatura de push inválida.');
+      const { error } = await admin.from('push_subscriptions').upsert({
+        user_id: user.id, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
+        user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'endpoint' });
+      if (error) throw new HttpError(503, 'Push indisponível no banco (migration 006 pendente).');
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/push/unsubscribe' && req.method === 'POST') {
+      checkLimit(req, 'push', 60, 3600_000);
+      const user = await requireUser(req);
       const body = await readJson(req);
       const endpoint = typeof body.endpoint === 'string' ? body.endpoint.slice(0, 1000) : '';
-      const keys = body.keys && typeof body.keys === 'object' ? body.keys : {};
-      if (!/^https:\/\//.test(endpoint) || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') {
-        throw new HttpError(400, 'Assinatura de push inválida.');
-      }
-      const { error } = await admin.from('push_subscriptions').upsert({
-        user_id: user.id, endpoint, p256dh: keys.p256dh.slice(0, 500), auth: keys.auth.slice(0, 200),
-        user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
-      }, { onConflict: 'endpoint' });
-      if (error) throw new HttpError(503, 'Push ainda não ativado no banco (migration 006 pendente).');
+      if (!endpoint) throw new HttpError(400, 'Informe a assinatura.');
+      const { error } = await admin.from('push_subscriptions')
+        .delete().eq('user_id', user.id).eq('endpoint', endpoint);
+      if (error) throw error;
       return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/push/test' && req.method === 'POST') {
+      checkLimit(req, 'push-test', 20, 3600_000);
+      const user = await requireUser(req);
+      await readJson(req).catch(() => ({}));
+      const sent = await sendPushToUser(user.id, PUSH_PAYLOADS.test);
+      return send(res, 200, { ok: true, sent });
     }
     if (url.pathname === '/api/registration-requests' && req.method === 'POST') {
       return await handleRegistrationRequest(req, res);

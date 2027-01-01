@@ -66,3 +66,22 @@ O Fitness Pro é instalável direto do navegador, sem loja de aplicativos:
 - **iPhone (Safari):** abra o site, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
 
 Instalado, ele abre em tela cheia, com ícone próprio e atalhos (segurar o ícone): Treino de hoje, Registrar hidratação e Minha evolução. O cache offline guarda apenas a casca do app; dados da conta continuam no Supabase e exigem conexão para sincronizar.
+
+## Notificações push (tela de bloqueio, app fechado)
+
+Pré-requisitos: migration `006_push_subscriptions.sql` rodada no Supabase
+do Fitness Pro e o app instalado no aparelho com permissão de notificação
+(iPhone: iOS 16.4+ e app na Tela de Início).
+
+Não é preciso configurar chave nenhuma: o servidor deriva o par VAPID do
+segredo já presente no ambiente do Render. Para usar chaves próprias,
+defina `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e opcionalmente
+`VAPID_SUBJECT` (URL https ou mailto) no ambiente — a chave privada nunca
+vai para o cliente nem para o repositório. Trocar a chave invalida as
+assinaturas existentes; o app reassina sozinho na próxima abertura com
+permissão concedida.
+
+Limite honesto do plano gratuito: o agendador roda a cada minuto enquanto o
+servidor está acordado. Se ele estiver dormindo na hora do lembrete, o
+envio acontece quando acordar — treino com até 3h de atraso; depois disso,
+o lembrete do dia é descartado. Sem promessa de entrega garantida.
