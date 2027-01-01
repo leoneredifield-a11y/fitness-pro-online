@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Dashboard da Visão geral** redesenhado pelo time de marketing: hierarquia
+  clara, números grandes tabulares, vidro contido e luz ambiente laranja neon
+  sutil, mobile primeiro. Funções e dados reais preservados.
 - **Atributos do atleta** (Força, Resistência e Constância) na Visão geral,
   calculados só dos registros reais: cargas, melhores marcas do TAF contra
   as metas do usuário e dias treinados em 28 dias. Sem registro, mostra

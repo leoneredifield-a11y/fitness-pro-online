@@ -136,6 +136,30 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 .attribute-num small{font-size:16px;color:var(--muted);font-weight:700}
 .attribute-box .bar{margin:9px 0}
 .missing-row{border-left:3px solid #DC2626;padding:8px 10px;margin:8px 0;background:rgba(220,38,38,.08);border-radius:0 10px 10px 0}
+
+/* Dashboard / Visão geral — hierarquia, vidro e luz ambiente (time de marketing) */
+#home{position:relative;isolation:isolate}
+#home::before{content:"";position:absolute;inset:-30px -10px auto;height:560px;z-index:-1;pointer-events:none;background:radial-gradient(420px 240px at 18% 0%,rgba(255,122,0,.20),transparent 65%),radial-gradient(380px 220px at 88% 120px,rgba(255,122,0,.12),transparent 65%)}
+#home .card{background:linear-gradient(155deg,rgba(38,34,30,.78),rgba(20,20,22,.88) 58%);border:1px solid rgba(255,122,0,.20);border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#home .hero{border:1px solid rgba(255,122,0,.34);background:linear-gradient(125deg,rgba(74,44,14,.82),rgba(24,20,17,.92) 62%)}
+#home .hero h2{font-size:clamp(30px,7vw,44px);line-height:1.05;letter-spacing:-.02em;margin:12px 0 8px}
+#home .hero p{color:var(--muted);font-size:16px;margin:0 0 16px}
+#home .pill{background:rgba(255,122,0,.14);border:1px solid rgba(255,122,0,.34);color:#FFB26B;font-weight:800;letter-spacing:.08em}
+#home .metric,#home .attribute-num,#home .readiness-num,#home .streak-num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#home .today-highlight{border:1px solid rgba(255,122,0,.62);box-shadow:0 0 0 1px rgba(255,122,0,.14),0 18px 42px rgba(255,122,0,.13)}
+#home .today-highlight h3{font-size:clamp(26px,6.5vw,36px);margin:12px 0 6px}
+#home .today-stat,#home .attribute-box,#home .panel-box,#home .streak-box{background:rgba(13,13,15,.58);border:1px solid rgba(255,255,255,.07);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+#home .today-stat .metric{font-size:clamp(30px,8vw,40px);line-height:1;margin:7px 0 5px}
+#home .today-stat>.small:first-child,#home .stats .card>.small:first-child{text-transform:uppercase;letter-spacing:.09em;font-size:11px;font-weight:800;color:#FFB26B}
+#home .stats .metric{font-size:clamp(32px,8vw,42px);line-height:1.05}
+#home .attribute-num{font-size:clamp(42px,11vw,58px)}
+#home .readiness-num{font-size:clamp(62px,16vw,84px);text-shadow:0 0 28px rgba(255,122,0,.30)}
+#home .streak-num{font-size:46px}
+#home .bar{height:10px;background:rgba(255,255,255,.08)}
+#home .bar span{background:linear-gradient(90deg,#CC5500,#FF7A00,#FFB26B);box-shadow:0 0 12px rgba(255,122,0,.38)}
+#home h2{letter-spacing:-.015em}
+@media(max-width:759px){#home .attribute-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#home .attribute-box{padding:11px 9px}#home .attribute-box .row{flex-direction:column;align-items:flex-start;gap:2px}#home .attribute-num{font-size:36px}#home .attribute-num small{font-size:12px}#home .attribute-box .small{font-size:11px;line-height:1.35}}
+@media(prefers-reduced-motion:reduce){#home .card{backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"></head>
 <body><div id="language-switcher" style="position:fixed;z-index:9999;top:10px;right:10px;display:flex;align-items:center;gap:5px;padding:6px 8px;background:#141416;border:1px solid #4A4038;border-radius:12px;color:white;font:12px system-ui"><span>Idioma</span><select id="app-language" aria-label="Idioma" style="background:#1E1B18;color:white;border:1px solid #6B5D4F;border-radius:7px;padding:8px;font-size:16px;min-height:40px"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
 
