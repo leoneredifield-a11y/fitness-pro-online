@@ -508,5 +508,41 @@
     return missing;
   }
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents };
+
+  // Lembretes (água e treino): lógica pura de horários, testável.
+  const validTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : null;
+  const timeToMinutes = v => { const t = validTime(v); return t ? Number(t.slice(0,2))*60 + Number(t.slice(3)) : null; };
+  function sanitizeReminders(raw) {
+    const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const days = Array.isArray(r.workoutDays)
+      ? [...new Set(r.workoutDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))] : [1,2,3,4,5];
+    return {
+      waterStart: validTime(r.waterStart) || '08:00',
+      waterEnd: validTime(r.waterEnd) || '20:00',
+      workoutEnabled: r.workoutEnabled === true,
+      workoutTime: validTime(r.workoutTime) || '18:00',
+      workoutDays: days,
+      lastWaterAt: Number.isFinite(Number(r.lastWaterAt)) && Number(r.lastWaterAt) > 0 ? Number(r.lastWaterAt) : null,
+      lastWorkoutKey: /^\d{4}-\d{2}-\d{2}$/.test(String(r.lastWorkoutKey || '')) ? String(r.lastWorkoutKey) : null,
+    };
+  }
+  function waterReminderDue(cfg, now) {
+    if (!cfg || cfg.waterEnabled !== true) return false;
+    const r = sanitizeReminders(cfg);
+    const minutes = [30,60,90,120,180].includes(Number(cfg.waterMinutes)) ? Number(cfg.waterMinutes) : 120;
+    const start = timeToMinutes(r.waterStart), end = timeToMinutes(r.waterEnd);
+    const current = now.getHours()*60 + now.getMinutes();
+    if (start === null || end === null || start >= end || current < start || current > end) return false;
+    if (r.lastWaterAt === null) return true;
+    return now.getTime() - r.lastWaterAt >= minutes * 60000;
+  }
+  function workoutReminderDue(cfg, now) {
+    const r = sanitizeReminders(cfg);
+    if (!r.workoutEnabled || !r.workoutDays.includes(now.getDay())) return false;
+    const target = timeToMinutes(r.workoutTime);
+    if (target === null || now.getHours()*60 + now.getMinutes() < target) return false;
+    return r.lastWorkoutKey !== dayKey(now);
+  }
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -326,6 +326,27 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 <div class="streak-box"><div class="streak-num" id="streak-water">0</div><div class="small">dias seguidos de hidratação</div></div>
 </div><p class="small" id="streak-message" style="margin-top:10px">Registre treino e água hoje para começar a sequência.</p></div>
 
+<div class="card" id="reminders-card">
+ <div class="row"><b>⏰ Lembretes</b><span class="pill">ÁGUA · TREINO</span></div>
+ <p class="small" id="reminders-platform" style="margin-top:8px">Verificando suporte a notificações neste aparelho…</p>
+ <div class="fields">
+  <div class="field"><label for="rem-water-interval">💧 Água a cada</label><select id="rem-water-interval"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option><option value="180">3 horas</option></select></div>
+  <div class="field"><label for="rem-water-start">Das</label><input id="rem-water-start" type="time" value="08:00"></div>
+  <div class="field"><label for="rem-water-end">Até</label><input id="rem-water-end" type="time" value="20:00"></div>
+  <div class="field"><label for="rem-workout-time">🏋️ Treino às</label><input id="rem-workout-time" type="time" value="18:00"></div>
+ </div>
+ <div class="small" style="margin-top:10px">Dias do treino</div>
+ <div class="actions" id="rem-workout-days" style="margin-top:6px"></div>
+ <div class="actions" style="margin-top:12px">
+  <button class="primary" id="rem-water-toggle">Ativar água</button>
+  <button class="primary" id="rem-workout-toggle">Ativar treino</button>
+  <button id="rem-permission">Permitir notificações</button>
+  <button id="rem-test">Testar notificação</button>
+ </div>
+ <p class="small" id="reminders-status" style="margin-top:10px"></p>
+ <p class="small muted">Com o app aberto ou instalado, o lembrete aparece na tela. Com o app fechado, depende da notificação push do aparelho: o servidor de push ainda aguarda a ativação (migration 006) e, no plano gratuito, pode atrasar se o servidor estiver dormindo. Sem promessa de entrega garantida.</p>
+</div>
+
 <div class="card" id="daily-dashboard">
  <div class="dashboard-intro"><div><span class="pill">SEU DIA</span><h2 style="margin:9px 0 4px">Acompanhe seu ritmo.</h2><div class="small">Um resumo prático das suas metas e registros.</div></div><div class="dashboard-date" id="home-date"></div></div>
  <div class="today-progress">
@@ -643,7 +664,7 @@ const femalePlans={
  I:{title:'Treino I · Costas, ombros e braços',items:['Puxada alta com pegada neutra','Remada unilateral','Remada baixa','Desenvolvimento com halteres','Elevação lateral','Rosca alternada','Tríceps corda']},
  J:{title:'Treino J · Corpo inteiro e core',items:['Agachamento goblet','Levantamento terra romeno com halteres','Remada baixa','Supino máquina','Passada alternada','Prancha','Dead bug']}
 };
-const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},sleepEntries:[],weeklyWorkoutGoal:5,favoriteQuoteIds:[],plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:true});
+const initial=()=>({goal:2200,meals:[],water:0,waterEntries:[],waterDate:(()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),waterGoal:2500,waterReminderEnabled:false,waterReminderMinutes:120,reminders:{waterStart:'08:00',waterEnd:'20:00',workoutEnabled:false,workoutTime:'18:00',workoutDays:[1,2,3,4,5],lastWaterAt:null,lastWorkoutKey:null},weights:[],loads:[],workouts:[],measures:[],assessments:[],progressPhotos:[],waterHistory:[],taf:{entries:[],goals:{runKm:2.4,runMin:14,pushups:30,situps:40,pullups:8},hadassaDone:{}},checks:{},muscleMapDone:{},sleepEntries:[],weeklyWorkoutGoal:5,favoriteQuoteIds:[],plans:structuredClone(defaultPlans),femalePlans:structuredClone(femalePlans),trainingGender:'male',activeRoutine:'A',done:[],doneDate:null,dietInitialWeight:'',hadassaEnabled:true});
 function loadProfile(saved) {
   const value = { ...initial(), ...saved };
   for (const key of ['meals', 'weights', 'loads', 'workouts', 'measures', 'assessments', 'progressPhotos', 'waterEntries', 'waterHistory', 'sleepEntries']) {
@@ -674,6 +695,8 @@ function loadProfile(saved) {
   value.goal = clampNum(value.goal, 500, 10000, 2200);
   value.waterGoal = clampNum(value.waterGoal, 500, 10000, 2500);
   value.waterReminderMinutes = [30,60,90,120,180].includes(Number(value.waterReminderMinutes)) ? Number(value.waterReminderMinutes) : 120;
+  value.waterReminderEnabled = value.waterReminderEnabled === true;
+  value.reminders = window.FitnessCore ? FitnessCore.sanitizeReminders(value.reminders) : value.reminders;
   value.water = Math.min(20000, Math.max(0, Number(value.water) || 0));
   value.weeklyWorkoutGoal = [2,3,4,5,6,7].includes(Number(value.weeklyWorkoutGoal)) ? Number(value.weeklyWorkoutGoal) : 5;
   value.favoriteQuoteIds = Array.isArray(value.favoriteQuoteIds)
@@ -1078,7 +1101,7 @@ function renderFitnessExtras(){
  ];
  const pts=$('achievement-points');if(pts)pts.textContent=points;
  const list=$('achievement-list');if(list)list.innerHTML=achievements.map(a=>`<div class="achievement ${a[2]?'':'locked'}"><div class="medal">${a[0]}</div><b>${a[1]}</b><div class="small">${a[2]?'Conquistada':a[3]}</div></div>`).join('');
- renderStreak();renderMuscleMap();renderTodayWorkout();renderAthleteAttributes();renderAthletePanel();renderTaf();renderCompare();
+ renderStreak();renderReminders();renderMuscleMap();renderTodayWorkout();renderAthleteAttributes();renderAthletePanel();renderTaf();renderCompare();
  const summary=$('analytics-summary');if(summary)summary.textContent=`${recent.length} treino(s) nos últimos 7 dias · ${(data.weights||[]).length} registro(s) de peso · ${data.progressPhotos.length} foto(s) de evolução · ${points} pontos acumulados.`;
 }
 
@@ -1155,12 +1178,94 @@ $('l-save').onclick=()=>{let name=$('l-name').value.trim(),kg=+$('l-kg').value,s
 $('finish').onclick=()=>{if(!data.done.length)return $('finish-msg').textContent='Marque pelo menos um exercício.';data.workouts.push({date:today(),routine:data.activeRoutine,title:data.plans[data.activeRoutine].title,count:data.done.length,exercises:data.done.map(i=>data.plans[data.activeRoutine].items[i])});data.done=[];save();render();$('finish-msg').textContent='Treino '+data.activeRoutine+' registrado com sucesso.';mascotReact('Treino concluído! Missão cumprida. '+(window.FitnessCore?FitnessCore.pickMotivationQuote({category:'missao'}).text:''),'celebrate','VITÓRIA');};
 $('m-add').onclick=()=>{let name=$('m-name').value.trim(),k=$('m-kcal').value;if(!name||k===''||!(+k>=0&&+k<=20000))return $('m-msg').textContent='Informe descrição e calorias válidas (0 a 20.000 kcal).';let item={name,kcal:+k,p:+$('m-p').value||0,c:+$('m-c').value||0,fat:+$('m-fat').value||0,date:today()};if([item.p,item.c,item.fat].some(v=>!(v>=0&&v<=2000)))return $('m-msg').textContent='Macronutrientes devem ficar entre 0 e 2.000 g.';data.meals.push(item);save();['m-name','m-kcal','m-p','m-c','m-fat'].forEach(id=>$(id).value='');render();$('m-msg').textContent='Refeição registrada.';mascotReact('Refeição registrada! Acompanhar sua alimentação ajuda a enxergar seus hábitos com mais clareza.','motivate','FOCO');};
 $('m-clear').onclick=()=>{if(confirm('Apagar as refeições de hoje?')){data.meals=data.meals.filter(x=>x.date!==today());save();render()}};
-function addWater(amount){amount=Math.round(Number(amount));if(!Number.isFinite(amount)||amount<1||amount>5000){$('water-entry-msg').textContent='Informe uma quantidade entre 1 e 5.000 ml.';return}const now=new Date();const todayKey=window.FitnessCore?FitnessCore.dayKey(now):null;if(todayKey&&data.waterDate!==todayKey){data.water=0;data.waterEntries=[];data.waterDate=todayKey}data.water=(+data.water||0)+amount;lastWaterReminder=Date.now();data.waterDate=(()=>{let d=now;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();data.waterEntries=Array.isArray(data.waterEntries)?data.waterEntries:[];data.waterEntries.push({amount,time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});syncWaterHistory();save();render();$('water-entry-msg').textContent=`${amount.toLocaleString('pt-BR')} ml registrados.`;if(data.water>=data.waterGoal){$('water-toast').textContent='Meta diária de hidratação atingida. Boa consistência!';$('water-toast').classList.add('show');mascotReact('Meta de água alcançada! Excelente cuidado com sua hidratação hoje.','celebrate','META BATIDA')}else{$('water-toast').classList.remove('show');mascotReact('Mais '+amount+' ml registrados. Cada hábito consistente conta!','motivate','PROGRESSO')}}
+function addWater(amount){amount=Math.round(Number(amount));if(!Number.isFinite(amount)||amount<1||amount>5000){$('water-entry-msg').textContent='Informe uma quantidade entre 1 e 5.000 ml.';return}const now=new Date();const todayKey=window.FitnessCore?FitnessCore.dayKey(now):null;if(todayKey&&data.waterDate!==todayKey){data.water=0;data.waterEntries=[];data.waterDate=todayKey}data.water=(+data.water||0)+amount;if(data.reminders)data.reminders.lastWaterAt=Date.now();data.waterDate=(()=>{let d=now;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();data.waterEntries=Array.isArray(data.waterEntries)?data.waterEntries:[];data.waterEntries.push({amount,time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});syncWaterHistory();save();render();$('water-entry-msg').textContent=`${amount.toLocaleString('pt-BR')} ml registrados.`;if(data.water>=data.waterGoal){$('water-toast').textContent='Meta diária de hidratação atingida. Boa consistência!';$('water-toast').classList.add('show');mascotReact('Meta de água alcançada! Excelente cuidado com sua hidratação hoje.','celebrate','META BATIDA')}else{$('water-toast').classList.remove('show');mascotReact('Mais '+amount+' ml registrados. Cada hábito consistente conta!','motivate','PROGRESSO')}}
 $('water-add').onclick=()=>addWater(250);$('water-add-500').onclick=()=>addWater(500);$('water-custom-add').onclick=()=>{const field=$('water-custom'),amount=field.value;if(amount===''||+amount<1||+amount>5000){$('water-entry-msg').textContent='Informe uma quantidade entre 1 e 5.000 ml.';return}addWater(+amount);field.value=''};$('water-custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('water-custom-add').click()});$('water-reset').onclick=()=>{if(confirm('Zerar o consumo de água de hoje?')){data.water=0;data.waterEntries=[];save();render();$('water-entry-msg').textContent='Consumo de hoje zerado.';$('water-toast').classList.remove('show')}};
 $('water-goal').onchange=()=>{let v=+$('water-goal').value;if(v<500||v>10000){$('water-goal').value=data.waterGoal;return alert('Defina uma meta entre 500 e 10.000 ml.')}data.waterGoal=v;save();render()};
-$('water-reminder-interval').onchange=()=>{data.waterReminderMinutes=+$('water-reminder-interval').value;save();resetWaterReminder()};
-let waterReminderTimer=null,lastWaterReminder=Date.now();function resetWaterReminder(){if(waterReminderTimer)clearInterval(waterReminderTimer);waterReminderTimer=null;lastWaterReminder=Date.now();if(data.waterReminderEnabled){waterReminderTimer=setInterval(()=>{if(Date.now()-lastWaterReminder>=data.waterReminderMinutes*60000){lastWaterReminder=Date.now();$('water-toast').textContent='Lembrete: faça uma pausa para beber água e registre seu consumo.';$('water-toast').classList.add('show');if('Notification' in window&&Notification.permission==='granted'){new Notification('Fitness Pro · Hidratação',{body:'Hora de beber água. Registre seu consumo no aplicativo.'})}}},15000)}}
-$('water-reminder-toggle').onclick=async()=>{if(!data.waterReminderEnabled){if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}data.waterReminderEnabled=true}else{data.waterReminderEnabled=false}save();render();resetWaterReminder()};if(data.waterReminderEnabled)resetWaterReminder();
+// Lembretes de água e treino (card na Visão geral + aba Hidratação).
+const REM_DAY_LABELS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function remindersPlatform(){
+ const ua=navigator.userAgent||'';
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ const ios=/iphone|ipad|ipod/i.test(ua), android=/android/i.test(ua);
+ if(!('Notification' in window))return 'Este navegador não suporta notificações. O aviso aparece só dentro do app, aberto.';
+ if(ios&&!standalone)return 'iPhone: instale o app (Compartilhar → Adicionar à Tela de Início) para receber notificação. Sem instalar, só aviso dentro do app.';
+ if(ios)return 'iPhone com app instalado: notificação local funciona com permissão (iOS 16.4+).';
+ if(android&&standalone)return 'Android com app instalado: notificação local funciona com permissão.';
+ if(android)return 'Android: instale o app para a notificação funcionar melhor. No navegador, depende da permissão.';
+ return 'Neste aparelho, o lembrete funciona com permissão de notificação e o app aberto ou instalado.';
+}
+function renderReminders(){
+ if(!$('reminders-card'))return;
+ const r=data.reminders;
+ $('reminders-platform').textContent=remindersPlatform();
+ $('rem-water-interval').value=String(data.waterReminderMinutes);
+ $('rem-water-start').value=r.waterStart;$('rem-water-end').value=r.waterEnd;
+ $('rem-workout-time').value=r.workoutTime;
+ $('rem-water-toggle').textContent=data.waterReminderEnabled?'Desativar água':'Ativar água';
+ $('rem-workout-toggle').textContent=r.workoutEnabled?'Desativar treino':'Ativar treino';
+ const daysBox=$('rem-workout-days');
+ if(!daysBox.children.length){REM_DAY_LABELS.forEach((label,day)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.day=String(day);b.onclick=()=>{const set=new Set(data.reminders.workoutDays);set.has(day)?set.delete(day):set.add(day);data.reminders.workoutDays=[...set].sort();save();renderReminders()};daysBox.appendChild(b)})}
+ [...daysBox.children].forEach(b=>{const on=r.workoutDays.includes(Number(b.dataset.day));b.classList.toggle('primary',on);b.setAttribute('aria-pressed',String(on))});
+ const perm=('Notification' in window)?Notification.permission:'unsupported';
+ $('reminders-status').textContent=
+  'Água: '+(data.waterReminderEnabled?('a cada '+data.waterReminderMinutes+' min, das '+r.waterStart+' às '+r.waterEnd):'desativado')+
+  ' · Treino: '+(r.workoutEnabled?('às '+r.workoutTime+' ('+(r.workoutDays.map(d=>REM_DAY_LABELS[d]).join(', ')||'nenhum dia')+')'):'desativado')+
+  ' · Permissão: '+(perm==='granted'?'permitida':perm==='denied'?'negada no aparelho':perm==='unsupported'?'sem suporte':'não pedida ainda')+'.';
+}
+async function showReminder(title,body,tabName){
+ $('water-toast').textContent=body;$('water-toast').classList.add('show');
+ if(!('Notification' in window)||Notification.permission!=='granted')return false;
+ try{
+  const reg=await navigator.serviceWorker?.ready;
+  if(reg&&reg.showNotification){await reg.showNotification(title,{body,icon:'/icon-192.png',badge:'/icon-192.png',data:{tab:tabName}});return true}
+ }catch(e){}
+ try{const n=new Notification(title,{body,icon:'/icon-192.png'});n.onclick=()=>{window.focus();tab(tabName);n.close()};return true}catch(e){return false}
+}
+async function askNotificationPermission(){
+ if(!('Notification' in window)){$('reminders-status').textContent='Este aparelho/navegador não suporta notificações.';return 'unsupported'}
+ let perm=Notification.permission;
+ if(perm==='default'){try{perm=await Notification.requestPermission()}catch(e){}}
+ renderReminders();
+ if(perm==='granted')trySubscribePush();
+ return perm;
+}
+async function trySubscribePush(){
+ try{
+  const cfg=await fetch('/api/push/config').then(r=>r.json()).catch(()=>null);
+  if(!cfg||!cfg.configured||!cfg.publicKey)return; // gated: migration 006/VAPID pendente
+  const reg=await navigator.serviceWorker.ready;
+  if(!reg.pushManager)return;
+  const key=Uint8Array.from(atob(cfg.publicKey.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-cfg.publicKey.length%4)%4)),c=>c.charCodeAt(0));
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  if(window.fitnessApi)await window.fitnessApi('/api/push/subscribe',{method:'POST',body:JSON.stringify(sub.toJSON())});
+ }catch(e){/* push fechado é bônus gated; lembrete local segue valendo */}
+}
+function checkReminders(){
+ if(!window.FitnessCore)return;
+ const now=new Date(),r=data.reminders;
+ if(FitnessCore.waterReminderDue({waterEnabled:data.waterReminderEnabled,waterMinutes:data.waterReminderMinutes,...r},now)){
+  r.lastWaterAt=now.getTime();save();
+  showReminder('Fitness Pro · Hidratação','Hora de beber água. Registre seu consumo no aplicativo.','hydration');
+ }
+ if(FitnessCore.workoutReminderDue(r,now)){
+  r.lastWorkoutKey=FitnessCore.dayKey(now);save();
+  showReminder('Fitness Pro · Treino','Hora de treinar. Entre no app e comece o treino de hoje.','workout');
+ }
+}
+setInterval(checkReminders,20000);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='fitness-open-tab'&&e.data.tab)tab(e.data.tab)});
+(()=>{const wanted=new URLSearchParams(location.search).get('tab');if(wanted&&document.getElementById(wanted))setTimeout(()=>tab(wanted),300)})();
+$('rem-water-interval').onchange=()=>{data.waterReminderMinutes=+$('rem-water-interval').value;save();render()};
+$('water-reminder-interval').onchange=()=>{data.waterReminderMinutes=+$('water-reminder-interval').value;save();render()};
+$('rem-water-start').onchange=()=>{data.reminders.waterStart=$('rem-water-start').value||'08:00';save();renderReminders()};
+$('rem-water-end').onchange=()=>{data.reminders.waterEnd=$('rem-water-end').value||'20:00';save();renderReminders()};
+$('rem-workout-time').onchange=()=>{data.reminders.workoutTime=$('rem-workout-time').value||'18:00';save();renderReminders();checkReminders()};
+$('rem-water-toggle').onclick=async()=>{if(!data.waterReminderEnabled){await askNotificationPermission();data.waterReminderEnabled=true;data.reminders.lastWaterAt=Date.now()}else data.waterReminderEnabled=false;save();render()};
+$('water-reminder-toggle').onclick=async()=>{if(!data.waterReminderEnabled){await askNotificationPermission();data.waterReminderEnabled=true;data.reminders.lastWaterAt=Date.now()}else data.waterReminderEnabled=false;save();render()};
+$('rem-workout-toggle').onclick=async()=>{if(!data.reminders.workoutEnabled){await askNotificationPermission();data.reminders.workoutEnabled=true}else data.reminders.workoutEnabled=false;save();renderReminders();checkReminders()};
+$('rem-permission').onclick=()=>askNotificationPermission();
+$('rem-test').onclick=async()=>{const perm=await askNotificationPermission();const ok=await showReminder('Fitness Pro · Teste','Notificação funcionando. Bora treinar e beber água.','home');$('reminders-status').textContent=ok?'Teste enviado: confira a notificação do aparelho.':'Sem notificação do aparelho (permissão: '+perm+'). O aviso dentro do app apareceu no topo.'};
+checkReminders();
 
 $('w-save').onclick=()=>{let v=+$('w-input').value;if(!(v>=20&&v<=400))return $('w-msg').textContent='Informe um peso válido entre 20 e 400 kg.';if(data.weights.some(x=>x.value===v&&isTodayDate(x.date)))return $('w-msg').textContent='Esse peso já foi registrado hoje.';data.weights.push({value:v,date:today()});$('w-input').value='';save();render();$('w-msg').textContent='Peso registrado.'};
 $('measure-save').onclick=()=>{let vals={Cintura:$('measure-waist').value,Peito:$('measure-chest').value,Braço:$('measure-arm').value,Coxa:$('measure-leg').value};Object.keys(vals).forEach(k=>{if(vals[k]==='')delete vals[k]});if(!Object.keys(vals).length)return $('measure-list').textContent='Informe ao menos uma medida.';if(Object.values(vals).some(v=>!(+v>=1&&+v<=300)))return $('measure-list').textContent='Medidas devem ficar entre 1 e 300 cm.';data.measures.push({date:today(),values:vals});save();render();$('measure-list').textContent='Medidas registradas.'};

@@ -6,6 +6,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Lembretes de água e treino**: card na Visão geral (liquid glass) com
+  intervalo e janela de horário para água, horário e dias da semana para
+  treino, permissão, botão de teste e status por plataforma (Android/iPhone).
+  Lembrete local via service worker + aviso na tela; clique abre a aba certa.
+  Web Push com app fechado ficou gated: migration 006 pronta e interface
+  honesta enquanto ela e as chaves VAPID não forem ativadas. SW v13.
 - **Página inicial em liquid glass**: vidro líquido translúcido com blur,
   saturação, bordas luminosas, reflexos e profundidade na Visão geral,
   mantendo Caveira preto/grafite e laranja neon, legibilidade no celular

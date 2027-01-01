@@ -89,6 +89,15 @@ async function readJson(req) {
   }
 }
 
+async function requireUser(req) {
+  const token = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  if (!token) throw new HttpError(401, 'Entre novamente na sua conta.');
+  const { data, error } = await auth.auth.getUser(token);
+  if (error && (!error.status || error.status >= 500)) throw error;
+  if (!data?.user || error) throw new HttpError(401, 'Entre novamente na sua conta.');
+  return data.user;
+}
+
 async function requireOwner(req) {
   const token = req.headers.authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) throw new HttpError(401, 'Entre novamente na sua conta.');
@@ -354,6 +363,28 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === '/api/config' && ['GET', 'HEAD'].includes(req.method)) {
       return send(res, 200, { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, redirectTo });
+    }
+    if (url.pathname === '/api/push/config' && ['GET', 'HEAD'].includes(req.method)) {
+      // Push com app fechado só existe com VAPID configurado no servidor
+      // e a migration 006 rodada; sem isso, a interface avisa com honestidade.
+      return send(res, 200, { configured: Boolean(process.env.VAPID_PUBLIC_KEY),
+        publicKey: process.env.VAPID_PUBLIC_KEY || null });
+    }
+    if (url.pathname === '/api/push/subscribe' && req.method === 'POST') {
+      const user = await requireUser(req);
+      if (!process.env.VAPID_PUBLIC_KEY) throw new HttpError(503, 'Push ainda não ativado no servidor (migration 006/VAPID pendente).');
+      const body = await readJson(req);
+      const endpoint = typeof body.endpoint === 'string' ? body.endpoint.slice(0, 1000) : '';
+      const keys = body.keys && typeof body.keys === 'object' ? body.keys : {};
+      if (!/^https:\/\//.test(endpoint) || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') {
+        throw new HttpError(400, 'Assinatura de push inválida.');
+      }
+      const { error } = await admin.from('push_subscriptions').upsert({
+        user_id: user.id, endpoint, p256dh: keys.p256dh.slice(0, 500), auth: keys.auth.slice(0, 200),
+        user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
+      }, { onConflict: 'endpoint' });
+      if (error) throw new HttpError(503, 'Push ainda não ativado no banco (migration 006 pendente).');
+      return send(res, 200, { ok: true });
     }
     if (url.pathname === '/api/registration-requests' && req.method === 'POST') {
       return await handleRegistrationRequest(req, res);

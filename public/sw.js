@@ -1,5 +1,5 @@
 // Service worker do Fitness Pro: cache apenas do shell, nunca de /api/*.
-const CACHE = 'fitness-pro-v12';
+const CACHE = 'fitness-pro-v13';
 const SHELL = [
   '/',
   '/online.js',
@@ -40,4 +40,30 @@ self.addEventListener('fetch', event => {
       })
       .catch(async () => (await caches.match(url.pathname)) || (event.request.mode === 'navigate' ? caches.match('/') : Response.error()))
   );
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Fitness Pro';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'Hora de cuidar do seu treino.',
+    icon: '/icon-192.png', badge: '/icon-192.png',
+    data: { tab: data.tab || 'home' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const tab = event.notification.data && event.notification.data.tab ? event.notification.data.tab : 'home';
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if ('focus' in client) {
+        client.postMessage({ type: 'fitness-open-tab', tab });
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow('/?tab=' + encodeURIComponent(tab));
+  })());
 });

@@ -129,6 +129,7 @@
     void sync();
   }
 
+  window.fitnessApi = (path, options) => api(path, options);
   async function api(path, options = {}) {
     const missingRefresh = $('missing-refresh');
     if (missingRefresh) missingRefresh.onclick = () =>
