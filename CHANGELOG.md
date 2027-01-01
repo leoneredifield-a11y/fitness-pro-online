@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Modo treino enxuto (3 segundos)**: no topo da aba Treinos, um exercício
+  por vez em liquid glass Caveira — nome grande, reps da série em número
+  gigante, última carga registrada, próximo passo e botões grandes de
+  concluir série/exercício e descanso de 1:30 com vibração no fim. SW v14.
 - **Lembretes de água e treino**: card na Visão geral (liquid glass) com
   intervalo e janela de horário para água, horário e dias da semana para
   treino, permissão, botão de teste e status por plataforma (Android/iPhone).

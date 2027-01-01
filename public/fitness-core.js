@@ -544,5 +544,37 @@
     return r.lastWorkoutKey !== dayKey(now);
   }
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue };
+
+  // Modo treino enxuto (3 segundos entre séries): um exercício, um número.
+  function leanWorkout(plan, done, loads, setNumber) {
+    const items = plan && Array.isArray(plan.items) ? plan.items : [];
+    const doneSet = new Set((done || []).filter(i => Number.isInteger(i) && i >= 0 && i < items.length));
+    const currentIndex = items.findIndex((_, i) => !doneSet.has(i));
+    const nextIndex = currentIndex < 0 ? -1 : items.findIndex((_, i) => i > currentIndex && !doneSet.has(i));
+    const prescription = currentIndex < 0 ? '' : String((plan.prescriptions || [])[currentIndex] || '5 séries · 12 / 12 / 12 / 6–9 / 6–9');
+    const setsMatch = prescription.match(/(\d+)\s*s[ée]ries/i);
+    const totalSets = setsMatch ? Math.max(1, Math.min(20, Number(setsMatch[1]))) : 5;
+    const set = Math.max(1, Math.min(totalSets, Number(setNumber) || 1));
+    const repsPart = prescription.includes('·') ? prescription.split('·').slice(1).join('·') : prescription;
+    const segments = repsPart.split('/').map(x => x.trim()).filter(Boolean);
+    const targetReps = segments.length ? segments[Math.min(set - 1, segments.length - 1)] : '12';
+    let lastLoad = null;
+    if (currentIndex >= 0) {
+      const name = String(items[currentIndex]).trim().toLowerCase();
+      for (const load of loads || []) {
+        if (load && String(load.name || '').trim().toLowerCase() === name && Number(load.kg) >= 0) lastLoad = load;
+      }
+    }
+    return {
+      finished: currentIndex < 0, currentIndex, nextIndex,
+      current: currentIndex < 0 ? null : items[currentIndex],
+      next: nextIndex < 0 ? null : items[nextIndex],
+      doneCount: doneSet.size, total: items.length,
+      set, totalSets, targetReps, prescription,
+      lastLoadKg: lastLoad ? Number(lastLoad.kg) : null,
+      isLastSet: set >= totalSets,
+    };
+  }
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
