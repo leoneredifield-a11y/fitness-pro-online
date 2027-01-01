@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Página inicial em liquid glass**: vidro líquido translúcido com blur,
+  saturação, bordas luminosas, reflexos e profundidade na Visão geral,
+  mantendo Caveira preto/grafite e laranja neon, legibilidade no celular
+  e fallback sem backdrop-filter. SW v12.
 - **Dashboard da Visão geral** redesenhado pelo time de marketing: hierarquia
   clara, números grandes tabulares, vidro contido e luz ambiente laranja neon
   sutil, mobile primeiro. Funções e dados reais preservados.
