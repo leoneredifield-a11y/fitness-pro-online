@@ -6,6 +6,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Virada 2027 com fogos**: ao abrir o app na janela da virada
+  (31/12/2026 a 07/01/2027), tela festiva Caveira com o ano **2027** em
+  destaque e fogos animados em canvas, uma vez por dia, com botão
+  **Entrar** (não bloqueia o login; fecha também com Esc/toque fora e
+  sozinha em 12s). Quem usa movimento reduzido vê a tela sem animação.
+  Prévia manual com `?fogos=2027`. SW v19.
 - **Aba Fotos com câmera**: botão **Tirar foto agora** (abre a câmera do
   celular) e **Escolher da galeria**, com prévia antes de salvar. Salvar
   sem foto orienta em vez de travar. Comparar evolução fica desabilitado

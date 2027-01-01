@@ -182,8 +182,103 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 .lean-rest{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lean-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
 
+/* Virada 2027 — fogos na entrada (Caveira, laranja neon) */
+#new-year-2027{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(900px 520px at 50% 18%,rgba(255,122,0,.22),transparent 62%),linear-gradient(180deg,#07080D 0%,#0D0D0F 58%,#171008 100%);color:#F3F7FC;font-family:system-ui;padding:24px}
+#new-year-2027[hidden]{display:none!important}
+#new-year-2027 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ny-content{position:relative;z-index:1;max-width:560px}
+.ny-skull{font-size:54px;line-height:1;filter:drop-shadow(0 0 22px rgba(255,122,0,.65))}
+.ny-kicker{letter-spacing:.34em;font-size:12px;font-weight:900;color:#FFB26B;text-transform:uppercase;margin:14px 0 4px}
+.ny-year{font-size:clamp(96px,30vw,190px);line-height:.95;font-weight:950;letter-spacing:-.02em;background:linear-gradient(180deg,#FFF3E2,#FFB26B 48%,#FF7A00 78%,#CC5500);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 64px rgba(255,122,0,.28)}
+.ny-msg{font-size:clamp(18px,5vw,24px);font-weight:800;margin:10px 0 4px}
+.ny-sub{color:#D8CCC0;font-size:15px;margin:0 0 26px}
+#new-year-enter{min-height:58px;padding:15px 44px;font-size:19px;font-weight:950;border-radius:18px;border:1px solid rgba(255,178,107,.75);background:linear-gradient(120deg,#CC5500,#FF7A00);color:#fff;cursor:pointer;box-shadow:0 18px 44px rgba(255,122,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+#new-year-enter:focus-visible{outline:3px solid #FFB26B;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#new-year-2027 canvas{display:none}.ny-skull{filter:none}}
 </style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"></head>
-<body><div id="language-switcher" style="position:fixed;z-index:9999;top:10px;right:10px;display:flex;align-items:center;gap:5px;padding:6px 8px;background:#141416;border:1px solid #4A4038;border-radius:12px;color:white;font:12px system-ui"><span>Idioma</span><select id="app-language" aria-label="Idioma" style="background:#1E1B18;color:white;border:1px solid #6B5D4F;border-radius:7px;padding:8px;font-size:16px;min-height:40px"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
+<body>
+<div id="new-year-2027" hidden role="dialog" aria-modal="true" aria-labelledby="ny-title">
+<canvas id="ny-fireworks" aria-hidden="true"></canvas>
+<div class="ny-content">
+<div class="ny-skull" aria-hidden="true">💀</div>
+<div class="ny-kicker">Fitness Pro · Virada de ano</div>
+<div class="ny-year" id="ny-title">2027</div>
+<p class="ny-msg">Feliz Ano Novo! 🎆</p>
+<p class="ny-sub">2026 foi missão cumprida. 2027 é missão iniciada: disciplina é o lastro.</p>
+<button id="new-year-enter" type="button">Entrar</button>
+</div>
+</div>
+<script>
+(function(){
+  var KEY='fitnessPro_newYear2027_lastShown';
+  function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  var now=new Date(), key=dayKey(now), last=null, force=false;
+  try{ last=localStorage.getItem(KEY); }catch(e){}
+  try{ force=new URLSearchParams(location.search).get('fogos')==='2027'; }catch(e){}
+  var inWindow=key>='2026-12-31'&&key<='2027-01-07';
+  if(!force&&(!inWindow||last===key)) return;
+  var box=document.getElementById('new-year-2027');
+  var btn=document.getElementById('new-year-enter');
+  if(!box||!btn) return;
+  box.hidden=false;
+  try{ localStorage.setItem(KEY,key); }catch(e){}
+  var reduced=false;
+  try{ reduced=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  var raf=0, timer=0;
+  function close(){
+    box.hidden=true;
+    if(raf) cancelAnimationFrame(raf);
+    if(timer) clearTimeout(timer);
+    document.removeEventListener('keydown',onKey);
+    var email=document.getElementById('auth-user');
+    if(email&&document.getElementById('login-gate')&&document.getElementById('login-gate').style.display!=='none') email.focus();
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Enter') close(); }
+  btn.addEventListener('click',close);
+  box.addEventListener('click',function(e){ if(e.target===box) close(); });
+  document.addEventListener('keydown',onKey);
+  btn.focus();
+  timer=setTimeout(close,12000);
+  if(reduced) return;
+  var canvas=document.getElementById('ny-fireworks'), ctx=canvas.getContext('2d');
+  if(!ctx) return;
+  var W=0,H=0,parts=[],rockets=[];
+  var COLORS=['#FF7A00','#FFB26B','#FFD166','#FFF3E2','#FF5D8F','#7AE0FF'];
+  function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+  resize(); addEventListener('resize',resize);
+  function launch(){
+    rockets.push({x:W*(0.12+Math.random()*0.76),y:H+8,vy:-(H*0.011+Math.random()*H*0.005),target:H*(0.14+Math.random()*0.34),color:COLORS[(Math.random()*COLORS.length)|0]});
+  }
+  function explode(r){
+    var n=70+((Math.random()*50)|0);
+    for(var i=0;i<n;i++){
+      var a=(Math.PI*2*i)/n+Math.random()*0.12, sp=1.6+Math.random()*4.6;
+      parts.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:0.008+Math.random()*0.01,color:r.color});
+    }
+  }
+  for(var i=0;i<5;i++) setTimeout(launch,i*260);
+  var lastLaunch=0;
+  function frame(t){
+    if(box.hidden) return;
+    ctx.fillStyle='rgba(7,8,13,0.20)'; ctx.fillRect(0,0,W,H);
+    if(t-lastLaunch>620){ launch(); lastLaunch=t; }
+    rockets=rockets.filter(function(r){
+      r.y+=r.vy; ctx.fillStyle=r.color; ctx.beginPath(); ctx.arc(r.x,r.y,2.4,0,7); ctx.fill();
+      if(r.y<=r.target){ explode(r); return false; } return true;
+    });
+    parts=parts.filter(function(p){
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.045; p.vx*=0.99; p.life-=p.decay;
+      if(p.life<=0) return false;
+      ctx.globalAlpha=Math.max(p.life,0); ctx.fillStyle=p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2,0,7); ctx.fill(); ctx.globalAlpha=1;
+      return true;
+    });
+    raf=requestAnimationFrame(frame);
+  }
+  raf=requestAnimationFrame(frame);
+})();
+</script>
+<div id="language-switcher" style="position:fixed;z-index:9999;top:10px;right:10px;display:flex;align-items:center;gap:5px;padding:6px 8px;background:#141416;border:1px solid #4A4038;border-radius:12px;color:white;font:12px system-ui"><span>Idioma</span><select id="app-language" aria-label="Idioma" style="background:#1E1B18;color:white;border:1px solid #6B5D4F;border-radius:7px;padding:8px;font-size:16px;min-height:40px"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
 
 <div class="owner-watermark" aria-label="Marca d’água: Leone, telefone (27) 9 9879-1830">
   <strong>Leone🧙‍♂️</strong>

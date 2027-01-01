@@ -618,5 +618,15 @@
   }
 
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse };
+  // Tela festiva da virada 2027: janela 31/12/2026 a 07/01/2027,
+  // uma vez por dia (lastShownKey = dayKey do último dia exibido).
+  // force = prévia manual (?fogos=2027), ignora janela e repetição.
+  function shouldShowNewYear2027(date, lastShownKey, force) {
+    if (force) return true;
+    const key = dayKey(date);
+    if (key < '2026-12-31' || key > '2027-01-07') return false;
+    return lastShownKey !== key;
+  }
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
