@@ -1,5 +1,5 @@
 // Service worker do Fitness Pro: cache apenas do shell, nunca de /api/*.
-const CACHE = 'fitness-pro-v17';
+const CACHE = 'fitness-pro-v18';
 const SHELL = [
   '/',
   '/online.js',

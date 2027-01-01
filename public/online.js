@@ -119,7 +119,7 @@
   function clearDrafts() {
     try {
       for (const key of Object.keys(localStorage)) {
-        if (key.startsWith('fitnessPro_draft_')) localStorage.removeItem(key);
+        if (key.startsWith('fitnessPro_draft_') || key === 'fitnessPro_ai_key') localStorage.removeItem(key);
       }
     } catch {}
   }

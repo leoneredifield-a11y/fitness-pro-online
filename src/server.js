@@ -397,7 +397,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('Content-Security-Policy', [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
     "form-action 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-    "connect-src 'self' " + supabaseOrigin, "script-src 'self' " + hashes.join(' '),
+    "connect-src 'self' https://api.openai.com " + supabaseOrigin, "script-src 'self' " + hashes.join(' '),
     "worker-src 'self'", "manifest-src 'self'",
   ].join('; '));
 

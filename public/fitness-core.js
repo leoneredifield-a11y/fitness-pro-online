@@ -582,5 +582,41 @@
     };
   }
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout };
+  // Assistente com IA vinculada pelo usuário (chave dele, só no aparelho).
+  function validateAiKey(key) {
+    return /^sk-[A-Za-z0-9_-]{20,}$/.test(String(key || '').trim());
+  }
+  // Resumo mínimo para a IA: sem nome, e-mail ou fotos.
+  function buildAiContext(data) {
+    const d = data || {};
+    const last = (arr, n) => (Array.isArray(arr) ? arr.slice(-n) : []);
+    return {
+      metaCalorias: Number(d.goal) || null,
+      metaAguaMl: Number(d.waterGoal) || null,
+      aguaHojeMl: Number(d.water) || 0,
+      metaTreinosSemana: Number(d.weeklyWorkoutGoal) || null,
+      rotinaAtual: typeof d.activeRoutine === 'string' ? d.activeRoutine : null,
+      ultimosTreinos: last(d.workouts, 10).map(w => ({ data: w.date || null, titulo: w.title || w.routine || null })),
+      ultimosPesos: last(d.weights, 5).map(w => ({ data: w.date || null, kg: Number(w.value) || null })),
+      ultimasCargas: last(d.loads, 10).map(l => ({ exercicio: l.name || null, kg: Number(l.kg) || null })),
+      ultimosSonos: last(d.sleepEntries, 5).map(x => ({ data: x.date || null, horas: Number(x.hours) || null, qualidade: Number(x.quality) || null })),
+    };
+  }
+  function ruleAnswer(question, ctx) {
+    const low = String(question || '').toLowerCase();
+    const c = ctx || {};
+    if (/água|agua|hidrat/.test(low)) return 'Hoje você registrou ' + (c.aguaHojeMl || 0) + ' ml de uma meta de ' + (c.metaAguaMl || 2500) + ' ml. Beba aos poucos ao longo do dia e registre no app.';
+    if (/treino|exerc|academia|muscul|semana/.test(low)) return 'Sua meta é ' + (c.metaTreinosSemana || 5) + ' treinos por semana e você registrou ' + ((c.ultimosTreinos || []).length) + ' treino(s) recentes. Priorize técnica, registre cargas e progrida aos poucos. Sem chave de IA, respondo por regras; vincule sua chave para respostas personalizadas.';
+    if (/dieta|comida|caloria|proteína|proteina|aliment/.test(low)) return 'Sua meta atual é ' + (c.metaCalorias || 2200) + ' kcal/dia. Para prescrição individual de dieta e macros, procure um nutricionista. Evite restrições agressivas.';
+    if (/peso|evolu|resultado/.test(low)) return 'Acompanhe a tendência ao longo de semanas, pesando-se em condições semelhantes. Combine peso, medidas e desempenho; oscilações diárias são normais.';
+    if (/sono|descanso|recupera/.test(low)) return 'Sono e recuperação fazem parte do treino. Registre seu sono no Painel do Atleta e ajuste a carga em dias de prontidão baixa.';
+    return 'Posso ajudar com treino, alimentação, hidratação, sono e evolução usando seus registros. Sem chave de IA vinculada, respondo por regras; com sua chave, a resposta fica personalizada.';
+  }
+  function parseAiResponse(json) {
+    const text = json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    return typeof text === 'string' && text.trim() ? text.trim() : null;
+  }
+
+
+  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

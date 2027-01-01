@@ -37,6 +37,6 @@ test('fotos: comparar desabilitado com explicação sem fotos suficientes',()=>{
  assert.ok(html.includes('Salve mais 1 foto para liberar'));
 });
 
-test('fotos: SW v17 para o celular pegar a versão nova',()=>{
- assert.ok(sw.includes('fitness-pro-v17'));
+test('fotos: SW v18 para o celular pegar a versão nova',()=>{
+ assert.ok(sw.includes('fitness-pro-v18'));
 });
