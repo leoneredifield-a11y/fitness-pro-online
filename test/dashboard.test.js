@@ -17,5 +17,5 @@ test('dashboard: funções e dados reais preservados', () => {
   for (const id of ['today-workout-btn','athlete-attributes','athlete-panel','athlete-readiness','streak-workout','daily-dashboard','home-water-percent']) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
-  assert.match(sw, /fitness-pro-v23/);
+  assert.match(sw, /fitness-pro-v24/);
 });

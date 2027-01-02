@@ -8,8 +8,8 @@ const core=globalThis.FitnessCore;
 
 test('marca d\u2019água: textos Fitness Pro, treino concluído, data/hora pt-BR e arquivo',()=>{
  const stamp=core.watermarkStamp(new Date(2027,0,2,11,47),'Treino A · Peito',6);
- assert.equal(stamp.brand,'FITNESS PRO');
- assert.equal(stamp.headline,'Treino concluído 💀');
+ assert.equal(stamp.brand,'FITNESS PRO 💀');
+ assert.equal(stamp.headline,'TREINO CONCLUÍDO');
  assert.equal(stamp.detail,'Treino A · Peito · 6 exercícios');
  assert.equal(stamp.dateLine,'02/01/2027 · 11:47');
  assert.equal(stamp.fileName,'fitness-pro-treino-concluido-20270102-1147.jpg');
@@ -41,6 +41,9 @@ test('foto: marca desenhada no aparelho, prévia, compartilhar e baixar',()=>{
  assert.doesNotMatch(html,/workout-photo[\s\S]{0,400}fetch\(/);
 });
 
-test('foto: SW v23 para o celular pegar a versão nova',()=>{
- assert.ok(sw.includes('fitness-pro-v23'));
+test('foto: SW v24 para o celular pegar a versão nova',()=>{
+ assert.ok(sw.includes('fitness-pro-v24'));
+ assert.ok(html.includes('Salvar imagem 💀'));
+ assert.ok(html.includes('>Compartilhar</button>'));
+ assert.ok(html.includes('ctx.roundRect'));
 });

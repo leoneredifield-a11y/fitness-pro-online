@@ -28,7 +28,7 @@ test('atalhos do app apontam para abas existentes', () => {
 test('service worker cacheia só o shell, nunca API nem health', () => {
   assert.match(sw, /startsWith\('\/api\/'\)/);
   assert.match(sw, /'\/health'/);
-  assert.match(sw, /fitness-pro-v23/);
+  assert.match(sw, /fitness-pro-v24/);
 });
 
 test('botão de instalar existe e trata Android, iPhone e app já instalado', () => {

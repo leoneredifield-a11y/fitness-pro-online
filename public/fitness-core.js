@@ -640,7 +640,7 @@
     const detalhe = [treino, n > 0 ? n + (n === 1 ? ' exercício' : ' exercícios') : ''].filter(Boolean).join(' · ');
     const pad = v => String(v).padStart(2, '0');
     const fileName = 'fitness-pro-treino-concluido-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.jpg';
-    return { brand: 'FITNESS PRO', headline: 'Treino concluído 💀', detail: detalhe, dateLine: data + ' · ' + hora, fileName };
+    return { brand: 'FITNESS PRO 💀', headline: 'TREINO CONCLUÍDO', detail: detalhe, dateLine: data + ' · ' + hora, fileName };
   }
 
   global.FitnessCore = { watermarkStamp, MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };

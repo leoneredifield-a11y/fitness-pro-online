@@ -586,8 +586,8 @@ button.muscle-card[data-routine]{min-height:60px}
 <img id="workout-photo-preview" class="hidden" alt="Prévia da foto com marca d'água do Fitness Pro">
 <p id="workout-photo-msg" class="small" role="status"></p>
 <div class="actions hidden" id="workout-photo-actions">
-<button type="button" class="primary" id="workout-photo-share">Compartilhar / salvar 💀</button>
-<button type="button" id="workout-photo-download">Baixar foto</button>
+<button type="button" class="primary" id="workout-photo-download">Salvar imagem 💀</button>
+<button type="button" id="workout-photo-share">Compartilhar</button>
 </div>
 </div></section>
 <section id="execucao" class="hidden"><h2>Execução dos exercícios</h2>
@@ -1461,10 +1461,17 @@ async function makeWorkoutPhoto(file){
   if(bmp.close)bmp.close();
   const stamp=workoutPhotoStamp();workoutPhotoName=stamp.fileName;
   const u=w/1000; // unidade de escala da marca
-  const band=Math.min(h*0.45,Math.max(215*u,h*0.22));
+  const band=Math.min(h*0.48,Math.max(252*u,h*0.24));
   const grad=ctx.createLinearGradient(0,h-band,0,h);
   grad.addColorStop(0,'rgba(10,10,12,0)');grad.addColorStop(0.35,'rgba(10,10,12,.72)');grad.addColorStop(1,'rgba(10,10,12,.94)');
   ctx.fillStyle=grad;ctx.fillRect(0,h-band,w,band);
+  const gm=28*u,gr=36*u,gx=gm,gy=h-band+gm*0.4,gw=w-gm*2,gh=band-gm*1.4;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(gx,gy,gw,gh,gr);else ctx.rect(gx,gy,gw,gh);
+  ctx.fillStyle='rgba(18,18,22,.52)';ctx.fill();
+  ctx.strokeStyle='rgba(255,178,107,.65)';ctx.lineWidth=Math.max(2,3*u);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(gx+gr,gy+2*u);ctx.lineTo(gx+gw-gr,gy+2*u);
+  ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=Math.max(2,3*u);ctx.stroke();
   ctx.strokeStyle='rgba(255,122,0,.9)';ctx.lineWidth=Math.max(4,8*u);
   ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,w-ctx.lineWidth,h-ctx.lineWidth);
   const pad=44*u,base=h-pad;
@@ -1491,7 +1498,7 @@ async function makeWorkoutPhoto(file){
   workoutPhotoUrl=URL.createObjectURL(blob);
   const prev=$('workout-photo-preview');prev.src=workoutPhotoUrl;prev.classList.remove('hidden');
   $('workout-photo-actions').classList.remove('hidden');
-  msg.textContent='Pronta 💀 '+stamp.dateLine+'. Compartilhe, salve ou baixe — a foto continua só no seu aparelho.';
+  msg.textContent='Pronta 💀 '+stamp.dateLine+'. Toque em Salvar imagem ou Compartilhar — a foto continua só no seu aparelho.';
  }catch(e){msg.textContent='Não consegui montar a foto com marca d\u2019água. Tente tirar outra foto ou escolher da galeria.'}
 }
 function onWorkoutPhotoPicked(e){
@@ -1504,13 +1511,13 @@ $('workout-photo-download').onclick=()=>{
  if(!workoutPhotoUrl)return;
  const a=document.createElement('a');a.href=workoutPhotoUrl;a.download=workoutPhotoName;
  document.body.appendChild(a);a.click();a.remove();
- $('workout-photo-msg').textContent='Foto baixada 💀 No iPhone, se ela não for para Fotos, use Compartilhar / salvar → Salvar Imagem.';
+ $('workout-photo-msg').textContent='Imagem salva 💀 No iPhone, se ela não for para Fotos, use Compartilhar → Salvar Imagem.';
 };
 $('workout-photo-share').onclick=async()=>{
  if(!workoutPhotoBlob)return;
  const file=new File([workoutPhotoBlob],workoutPhotoName,{type:'image/jpeg'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file],title:'Treino concluído 💀 · Fitness Pro'});return}
+  try{await navigator.share({files:[file],title:'FITNESS PRO 💀 TREINO CONCLUÍDO'});return}
   catch(e){if(e&&e.name==='AbortError')return}
  }
  $('workout-photo-download').click();

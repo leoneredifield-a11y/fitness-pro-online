@@ -38,5 +38,5 @@ test('fotos: comparar desabilitado com explicação sem fotos suficientes',()=>{
 });
 
 test('fotos: SW v18 para o celular pegar a versão nova',()=>{
- assert.ok(sw.includes('fitness-pro-v23'));
+ assert.ok(sw.includes('fitness-pro-v24'));
 });

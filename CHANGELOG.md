@@ -13,7 +13,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   aparelho (canvas, sem enviar para servidor), marca d'água
   **FITNESS PRO · Treino concluído 💀**, caveira, nome do treino,
   quantidade de exercícios e **data e hora** em pt-BR, com prévia e
-  botões **Compartilhar / salvar** e **Baixar foto**. SW v23.
+  botões **Salvar imagem** e **Compartilhar**, faixa inferior
+  liquid glass **FITNESS PRO 💀 TREINO CONCLUÍDO**. SW v24.
 - **Caixinha caveira no treino**: na lista de exercícios da aba Treinos, a
   caixinha de concluir ficou maior (38px, fácil de tocar no celular), em
   vidro grafite com borda laranja neon; ao marcar o exercício como
