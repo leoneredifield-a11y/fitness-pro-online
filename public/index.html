@@ -181,6 +181,15 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 .lean-actions button{min-height:68px;font-size:19px;font-weight:950;border-radius:18px}
 .lean-rest{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lean-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* Caixinha caveira do treino: concluído = 💀 na caixa, sem check comum */
+#ex-list input.skull-check{appearance:none;-webkit-appearance:none;width:38px;height:38px;flex:0 0 38px;margin:0;padding:0;display:grid;place-content:center;cursor:pointer;border:2px solid rgba(255,178,107,.55);border-radius:11px;background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),rgba(13,13,15,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px rgba(0,0,0,.28);transition:transform .15s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+#ex-list input.skull-check::after{content:"💀";font-size:22px;line-height:1;opacity:0;transform:scale(.35) rotate(-20deg);transition:opacity .18s ease,transform .22s cubic-bezier(.2,1.6,.4,1)}
+#ex-list input.skull-check:checked{border-color:#FFB26B;background:radial-gradient(circle at 50% 32%,rgba(255,243,226,.55),transparent 58%),linear-gradient(145deg,#FF7A00,#CC5500);box-shadow:0 0 0 1px rgba(255,122,0,.35),0 0 18px rgba(255,122,0,.55),inset 0 1px 0 rgba(255,255,255,.45)}
+#ex-list input.skull-check:checked::after{opacity:1;transform:scale(1) rotate(0)}
+#ex-list input.skull-check:active{transform:scale(.93)}
+#ex-list input.skull-check:focus-visible{outline:3px solid #FFB26B;outline-offset:3px}
+#ex-list .exercise:has(>input.skull-check:checked) b{color:#FFB26B}
+@media(prefers-reduced-motion:reduce){#ex-list input.skull-check,#ex-list input.skull-check::after{transition:none}}
 
 /* Virada 2027 — fogos na entrada (Caveira, laranja neon) */
 #new-year-2027{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(900px 520px at 50% 18%,rgba(255,122,0,.22),transparent 62%),linear-gradient(180deg,#07080D 0%,#0D0D0F 58%,#171008 100%);color:#F3F7FC;font-family:system-ui;padding:24px}
@@ -548,7 +557,7 @@ button.muscle-card[data-routine]{min-height:60px}
 <div class="lean-big" id="lean-big">—</div>
 <div class="lean-sub" id="lean-sub">—</div>
 <div class="lean-next" id="lean-next"></div>
-<div class="lean-actions"><button type="button" class="primary" id="lean-done-set">Concluir série ✓</button><button type="button" class="lean-rest" id="lean-rest">Descanso 1:30</button></div>
+<div class="lean-actions"><button type="button" class="primary" id="lean-done-set">Concluir série 💀</button><button type="button" class="lean-rest" id="lean-rest">Descanso 1:30</button></div>
 </div>
 <div class="card"><b>Categoria de treino</b><div class="actions" style="margin-top:10px"><button type="button" id="gender-male" class="primary">Masculino</button><button type="button" id="gender-female">Feminino</button></div><p class="small" id="gender-description">Rotina masculina selecionada. Ajuste os exercícios conforme seu objetivo e nível.</p></div>
 <div class="card"><div class="row"><b>Escolha o treino</b><span class="pill" id="ex-count">0/6</span></div>
@@ -966,7 +975,7 @@ function renderMuscleMap(){applyMuscleSex();const manual=new Set(Array.isArray(d
   const overdue=!done&&hasRecord&&(days[k]===null||days[k]>=7);
   el.classList.toggle('done',done);el.classList.toggle('overdue',overdue);el.setAttribute('aria-pressed',done?'true':'false');
   const badge=el.querySelector('.mc-badge');
-  if(badge)badge.textContent=done?'TREINADO HOJE ✓':overdue?(days[k]===null?'NUNCA TREINADO':days[k]+' DIAS SEM TREINAR'):'TOCAR PRA TREINAR';
+  if(badge)badge.textContent=done?'TREINADO HOJE 💀':overdue?(days[k]===null?'NUNCA TREINADO':days[k]+' DIAS SEM TREINAR'):'TOCAR PRA TREINAR';
   let warn=el.querySelector('.mc-warn');
   if(overdue){if(!warn){warn=document.createElement('span');warn.className='mc-warn';el.querySelector('.mc-txt').appendChild(warn)}warn.textContent='💀 '+MUSCLE_CHARGES[k]}
   else if(warn)warn.remove();});
@@ -1339,13 +1348,13 @@ function renderAssessment(){
 let leanSet=1,leanRestLeft=90,leanRestTimer=null;
 function leanState(){const plan=data.plans[data.activeRoutine]||data.plans.A;return window.FitnessCore?FitnessCore.leanWorkout(plan,data.done,data.loads,leanSet):null}
 function renderLean(){const el=$('lean-workout');if(!el)return;const st=leanState();if(!st)return;
- if(st.finished){$('lean-exercise').textContent='Treino concluído 💀';$('lean-big').innerHTML=st.doneCount+'<small>/'+st.total+'</small>';$('lean-sub').textContent='exercícios feitos';$('lean-next').innerHTML='Próximo passo: <b>Concluir treino</b> no botão abaixo.';$('lean-done-set').disabled=true;$('lean-done-set').textContent='Tudo feito ✓';return}
+ if(st.finished){$('lean-exercise').textContent='Treino concluído 💀';$('lean-big').innerHTML=st.doneCount+'<small>/'+st.total+'</small>';$('lean-sub').textContent='exercícios feitos';$('lean-next').innerHTML='Próximo passo: <b>Concluir treino</b> no botão abaixo.';$('lean-done-set').disabled=true;$('lean-done-set').textContent='Tudo feito 💀';return}
  $('lean-done-set').disabled=false;
  $('lean-exercise').textContent=st.current;
  $('lean-big').innerHTML=esc(st.targetReps)+'<small> reps</small>';
  $('lean-sub').textContent='Série '+st.set+' de '+st.totalSets+(st.lastLoadKg!==null?' · última carga '+st.lastLoadKg+' kg':' · sem carga registrada')+' · '+st.doneCount+'/'+st.total+' feitos';
  $('lean-next').innerHTML=st.isLastSet?(st.next?'Última série. Depois: <b>'+esc(st.next)+'</b>':'Última série do treino.'):'Depois desta: <b>série '+(st.set+1)+' de '+st.totalSets+'</b>'+(st.next?' · próximo exercício: '+esc(st.next):'');
- $('lean-done-set').textContent=st.isLastSet?'Concluir exercício ✓':'Concluir série ✓';}
+ $('lean-done-set').textContent=st.isLastSet?'Concluir exercício 💀':'Concluir série 💀';}
 function leanStartRest(){clearInterval(leanRestTimer);leanRestLeft=90;const btn=$('lean-rest');const tick=()=>{btn.textContent='Descanso '+Math.floor(leanRestLeft/60)+':'+String(leanRestLeft%60).padStart(2,'0')};tick();leanRestTimer=setInterval(()=>{leanRestLeft--;if(leanRestLeft<=0){clearInterval(leanRestTimer);leanRestTimer=null;btn.textContent='Bora! 💀';if(navigator.vibrate)navigator.vibrate(200)}else tick()},1000)}
 function render(){const todaysMeals=data.meals.filter(x=>isTodayDate(x.date)),sum=k=>todaysMeals.reduce((total,meal)=>total+(+meal[k]||0),0);const femaleMascot=data.trainingGender==='female';const mascotImage=$('mascot-character');if(mascotImage){mascotImage.src=femaleMascot?femaleMascotImage:mascotImage.dataset.maleSrc;mascotImage.alt=femaleMascot?'Caveira feminina, mascote do Fitness Pro':'Caveira Lastro 027, mascote do Fitness Pro';}const mascotPill=document.querySelector('#fitness-mascot .pill');if(mascotPill)mascotPill.textContent=femaleMascot?'SUA PARCEIRA DE TREINO':'SEU PARCEIRO DE TREINO';let kcal=sum('kcal'),p=sum('p'),c=sum('c'),fat=sum('fat'),pct=Math.min(100,kcal/data.goal*100),last=data.weights.at(-1);
 $('h-kcal').textContent=kcal;$('h-goal').textContent=data.goal;$('h-kbar').style.width=pct+'%';$('h-weight').textContent=last?last.value:'—';$('h-workouts').textContent=data.workouts.length;$('h-water').textContent=data.water;$('h-wbar').style.width=Math.min(100,data.water/(data.waterGoal||2500)*100)+'%';
@@ -1379,7 +1388,7 @@ const plan=data.plans[data.activeRoutine]||data.plans.A;
 $('routine-title').textContent=plan.title;const title=(plan.title||'').toLowerCase();let groups=[];if(/peito|chest/.test(title))groups=['chest','shoulders','arms'];else if(/costas|dorsal|back/.test(title))groups=['back','arms','shoulders'];else if(/ombro|shoulder/.test(title))groups=['shoulders','arms'];else if(/perna|quadr|coxa|posterior|gl[uú]te|panturrilha/.test(title))groups=['quads','hamstrings','glutes'];else if(/braço|b[ií]ceps|tr[ií]ceps/.test(title))groups=['arms'];else if(/abd[oô]men|core/.test(title))groups=['abs'];else groups=['chest','back','quads'];document.querySelectorAll('#muscle-map-card [data-muscle]').forEach(el=>el.classList.toggle('on',groups.includes(el.dataset.muscle)));$('muscle-map-label').textContent=plan.title.replace(/^Treino\s+[A-Z]\s*[·-]?\s*/i,'')||'Corpo todo';const names={chest:'Peitoral',shoulders:'Deltoides (ombros)',arms:'Bíceps e tríceps',abs:'Abdômen',quads:'Quadríceps',back:'Dorsais (costas)',glutes:'Glúteos',hamstrings:'Posterior de coxa'};$('muscle-legend').innerHTML=groups.map(g=>'<span>'+names[g]+'</span>').join('');
 $('routine-tabs').innerHTML=Object.entries(data.plans).map(([k,v])=>`<button class="muscle-card ${k===data.activeRoutine?'active':''}" data-routine="${esc(k)}" type="button"><span>${esc(v.title)}</span></button>`).join('');$('gender-male').style.display=trainingAccess==='female'?'none':'';$('gender-female').style.display=trainingAccess==='male'?'none':'';$('gender-male').classList.toggle('primary',data.trainingGender==='male');$('gender-female').classList.toggle('primary',data.trainingGender==='female');$('gender-description').textContent=(trainingAccess==='both'?'Perfil com acesso às duas bibliotecas. ':trainingAccess==='female'?'Perfil feminino: acesso exclusivo à biblioteca feminina. ':'Perfil masculino: acesso exclusivo à biblioteca masculina. ')+(data.trainingGender==='female'?'Treino feminino selecionado.':'Treino masculino selecionado.');
 $('ex-count').textContent=data.done.length+'/'+plan.items.length;renderLean();
-$('ex-list').innerHTML=plan.items.map((name,i)=>`<label class="exercise"><input type="checkbox" data-ex="${i}" ${data.done.includes(i)?'checked':''}><span style="flex:1"><b>${esc(name)}</b><div class="small">${esc((plan.prescriptions||[])[i]||'5 séries · 12 / 12 / 12 / 6–9 / 6–9 repetições')}</div></span><button type="button" data-log="${i}" style="font-size:12px;padding:10px 12px;min-height:44px">Registrar carga</button></label>`).join('');
+$('ex-list').innerHTML=plan.items.map((name,i)=>`<label class="exercise"><input type="checkbox" class="skull-check" data-ex="${i}" aria-label="Marcar ${esc(name)} como concluído" title="Concluído 💀" ${data.done.includes(i)?'checked':''}><span style="flex:1"><b>${esc(name)}</b><div class="small">${esc((plan.prescriptions||[])[i]||'5 séries · 12 / 12 / 12 / 6–9 / 6–9 repetições')}</div></span><button type="button" data-log="${i}" style="font-size:12px;padding:10px 12px;min-height:44px">Registrar carga</button></label>`).join('');
 $('daily-checks').innerHTML=['Realizar treino','Seguir plano alimentar','Atingir meta de água','Dormir adequadamente'].map((x,i)=>`<label class="exercise"><input type="checkbox" data-check="${i}" ${data.checks[today()+'-'+i]?'checked':''}><span>${x}</span></label>`).join('');
 }
 function tab(id){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));}

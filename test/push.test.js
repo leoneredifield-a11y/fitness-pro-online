@@ -133,6 +133,6 @@ test('servidor/cliente/SW do push fechado, sem chave privada no cliente', () => 
   assert.ok(!html.includes('VAPID_PRIVATE'));
   assert.ok(html.includes('/api/push/test'));
   assert.ok(html.includes('tela de bloqueio'));
-  assert.ok(sw.includes('fitness-pro-v21'));
+  assert.ok(sw.includes('fitness-pro-v22'));
   assert.ok(sw.includes('data.tag'));
 });

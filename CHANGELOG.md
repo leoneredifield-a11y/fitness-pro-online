@@ -6,6 +6,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Caixinha caveira no treino**: na lista de exercícios da aba Treinos, a
+  caixinha de concluir ficou maior (38px, fácil de tocar no celular), em
+  vidro grafite com borda laranja neon; ao marcar o exercício como
+  concluído, aparece uma **caveira 💀** dentro da caixa com brilho laranja,
+  no lugar do check comum, e o nome do exercício acende em laranja. Os
+  botões **Concluir série/exercício** do modo enxuto e o selo **TREINADO
+  HOJE** do mapa muscular também trocam o ✓ por 💀. Rotina diária e demais
+  checkboxes seguem como estavam. SW v22.
 - **Virada 2027 com fogos**: ao abrir o app na janela da virada
   (31/12/2026 a 07/01/2027), tela festiva Caveira com o ano **2027** em
   destaque e fogos animados em canvas, uma vez por dia, com botão
