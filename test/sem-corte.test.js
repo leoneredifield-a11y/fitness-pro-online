@@ -31,5 +31,5 @@ test('sem corte: simulação de corte celular/tablet/desktop',()=>{
 test('sem corte: personagens e liquid glass preservados, SW novo',()=>{
  assert.ok(html.includes('Caveira masculino em treino de hipertrofia'));
  assert.ok(html.includes('backdrop-filter:blur(20px)'));
- assert.match(sw,/fitness-pro-v24/);
+ assert.match(sw,/fitness-pro-v25/);
 });

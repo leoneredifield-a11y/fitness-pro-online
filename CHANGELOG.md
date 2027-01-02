@@ -6,6 +6,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Liberação MASTER de TAF e dieta**: em **Dados → Gerenciar usuários**,
+  o MASTER liga/desliga por aluno **TAF liberado** e **Dieta liberada**
+  (gravado em `app_metadata`, que só o servidor altera). Sem liberação, o
+  aluno vê a aba com 🔒 e o aviso para pedir liberação ao MASTER, com o
+  conteúdo oculto; os outros tópicos seguem liberados para todos e o
+  MASTER sempre vê tudo. Contas novas convidadas pelo app nascem sem TAF
+  e sem dieta; quem já usava continua liberado até o MASTER desligar.
+  A migration `007_liberacao_taf_dieta.sql` (opcional, rodar uma vez no
+  Supabase) barra também a gravação direta pela API, preservando os
+  dados antigos. SW v25.
 - **Foto do treino concluído com marca d'água**: ao marcar todos os
   exercícios ou registrar em **Concluir treino selecionado**, aparece o
   card **📸 Foto do treino concluído 💀** com **Tirar foto agora**

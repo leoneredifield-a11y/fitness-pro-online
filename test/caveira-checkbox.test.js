@@ -23,5 +23,5 @@ test('concluir série/exercício no modo enxuto usa caveira no lugar do check', 
 });
 
 test('service worker sobe de versão para o aparelho atualizar', () => {
-  assert.match(sw, /fitness-pro-v24/);
+  assert.match(sw, /fitness-pro-v25/);
 });

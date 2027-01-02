@@ -39,6 +39,8 @@ returning user_id;
 
 A tela inicial ganhou um formulário público de solicitação de acesso. O visitante informa nome, e-mail e área de treino (masculina ou feminina). A solicitação fica pendente; não cria usuário nem libera login automaticamente. O Master visualiza a fila em **Dados → Gerenciar usuários → Solicitações de cadastro**, marca **Pagamento confirmado** (o servidor recusa aprovar sem isso) e usa **Aprovar e enviar convite**. A conta só é criada pelo fluxo de convite do Supabase Auth.
 
+**TAF e dieta são liberados pelo MASTER por aluno** (Dados → Gerenciar usuários → caixinhas **TAF liberado** / **Dieta liberada**, gravadas em `app_metadata` do Supabase Auth). Conta nova convidada pelo app nasce sem os dois; quem já usava continua liberado até o MASTER desligar. Os outros tópicos são liberados para todos. Opcional: rodar `supabase/migrations/007_liberacao_taf_dieta.sql` uma vez para barrar também gravação direta pela API.
+
 A tabela `public.registration_requests` é acessível somente pelo servidor com a chave secreta. A rota pública aplica validação de campos e limite de 5 solicitações por IP real do cliente a cada hora. O cadastro público do Supabase continua desabilitado: ninguém cria conta sem passar pela solicitação e pela aprovação do MASTER.
 
 ## Executar localmente

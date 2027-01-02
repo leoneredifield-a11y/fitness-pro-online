@@ -643,5 +643,31 @@
     return { brand: 'FITNESS PRO 💀', headline: 'TREINO CONCLUÍDO', detail: detalhe, dateLine: data + ' · ' + hora, fileName };
   }
 
-  global.FitnessCore = { watermarkStamp, MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };
+  // Liberação MASTER de TAF e dieta, guardada em app_metadata (só o
+  // servidor altera; o aluno não edita). Valor explícito manda; ausência
+  // preserva quem já usava antes da regra (contas novas convidadas pelo
+  // app nascem com false explícito). MASTER sempre vê tudo.
+  function resolveFeatureAccess(appMetadata, isMaster) {
+    if (isMaster) return { taf: true, diet: true };
+    const meta = appMetadata && typeof appMetadata === 'object' ? appMetadata : {};
+    return {
+      taf: typeof meta.taf_access === 'boolean' ? meta.taf_access : true,
+      diet: typeof meta.diet_access === 'boolean' ? meta.diet_access : true,
+    };
+  }
+  function validateFeatureAccess(input) {
+    const body = input || {};
+    const out = {};
+    if ('tafAccess' in body) {
+      if (typeof body.tafAccess !== 'boolean') return null;
+      out.taf_access = body.tafAccess;
+    }
+    if ('dietAccess' in body) {
+      if (typeof body.dietAccess !== 'boolean') return null;
+      out.diet_access = body.dietAccess;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
+  global.FitnessCore = { resolveFeatureAccess, validateFeatureAccess, watermarkStamp, MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

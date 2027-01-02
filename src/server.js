@@ -9,7 +9,7 @@ import { ICONS } from './icons.js';
 import { clientIp, createRateLimiter, isPaymentConfirmed } from './security.js';
 import { PUSH_PAYLOADS, resolveVapid, runPushTick, validSubscription } from './push.js';
 
-const { validateRegistration, calcMissingStudents } = globalThis.FitnessCore;
+const { validateRegistration, calcMissingStudents, resolveFeatureAccess, validateFeatureAccess } = globalThis.FitnessCore;
 
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY } = process.env;
 const port = Number(process.env.PORT || 3000);
@@ -189,6 +189,8 @@ async function listUsers(url) {
       email: user.email,
       name: byId.get(user.id)?.full_name,
       trainingAccess: byId.get(user.id)?.training_access ?? 'both',
+      ...(() => { const a = resolveFeatureAccess(user.app_metadata, protectedIds.has(user.id));
+        return { tafAccess: a.taf, dietAccess: a.diet }; })(),
       protected: protectedIds.has(user.id),
       confirmed: Boolean(user.email_confirmed_at),
     })),
@@ -196,6 +198,33 @@ async function listUsers(url) {
   };
 }
 
+
+// Conta nova convidada pelo app nasce sem TAF e sem dieta: o MASTER
+// libera depois em Dados > Gerenciar usuários. app_metadata só o
+// servidor altera, o aluno não consegue se liberar sozinho.
+async function lockNewUserFeatures(userId) {
+  if (!userId) return;
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    app_metadata: { taf_access: false, diet_access: false },
+  });
+  if (error) console.error('Falha ao bloquear TAF/dieta da conta nova', error.code ?? 'erro');
+}
+
+async function setUserFeatureAccess(id, body) {
+  const patch = validateFeatureAccess(body);
+  if (!patch) throw new HttpError(400, 'Informe tafAccess e/ou dietAccess (true/false).');
+  const roles = await admin.from('user_roles').select('role').eq('user_id', id).neq('role', 'member').limit(1);
+  if (roles.error) throw roles.error;
+  if (roles.data.length) throw new HttpError(403, 'Conta da equipe/MASTER sempre tem acesso total.');
+  const { data, error } = await admin.auth.admin.getUserById(id);
+  if (error?.status === 404 || !error && !data.user) throw new HttpError(404, 'Conta inexistente.');
+  if (error) throw error;
+  const app_metadata = { ...(data.user.app_metadata || {}), ...patch };
+  const updated = await admin.auth.admin.updateUserById(id, { app_metadata });
+  if (updated.error) throw updated.error;
+  const access = resolveFeatureAccess(app_metadata, false);
+  return { ok: true, tafAccess: access.taf, dietAccess: access.diet };
+}
 
 // Alerta de aluno sumido (MASTER): lê só a lista de treinos de cada conta
 // para extrair a data do último treino. A resposta leva apenas nome/e-mail
@@ -313,6 +342,7 @@ async function reviewRegistrationRequest(id, decision, owner, body) {
       }
       throw invite.error;
     }
+    await lockNewUserFeatures(invite.data?.user?.id);
     // Registro da confirmação de pagamento (migration 005). Antes de ela
     // rodar, as colunas não existem: o convite já saiu, então só ignora
     // o erro de coluna ausente em vez de falhar a aprovação.
@@ -349,7 +379,7 @@ async function handleAdmin(req, res, url) {
           !['male', 'female', 'both'].includes(trainingAccess)) {
         throw new HttpError(400, 'Informe nome, e-mail válido e acesso de treino.');
       }
-      const { error } = await admin.auth.admin.inviteUserByEmail(email.toLowerCase(), {
+      const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(email.toLowerCase(), {
         redirectTo,
         data: { full_name: name.trim(), training_access: trainingAccess },
       });
@@ -357,8 +387,14 @@ async function handleAdmin(req, res, url) {
         throw new HttpError(409, 'Já existe uma conta com esse e-mail.');
       }
       if (error) throw error;
+      await lockNewUserFeatures(invited?.user?.id);
       return send(res, 201, { ok: true });
     }
+  }
+
+  const accessRoute = url.pathname.match(new RegExp('^/api/admin/users/(' + uuid + ')/access$', 'i'));
+  if (accessRoute && req.method === 'POST') {
+    return send(res, 200, await setUserFeatureAccess(accessRoute[1], await readJson(req)));
   }
 
   const route = url.pathname.match(userRoute);

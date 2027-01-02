@@ -176,6 +176,30 @@
       if (!user.protected) {
         const buttons = document.createElement('span');
         buttons.className = 'actions';
+        // Liberação MASTER: TAF e dieta por aluno. Os outros tópicos
+        // são liberados para todos. Vale no próximo login do aluno.
+        for (const [key, label] of [['tafAccess', 'TAF liberado'], ['dietAccess', 'Dieta liberada']]) {
+          const wrap = document.createElement('label');
+          wrap.className = 'small';
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = user[key] !== false;
+          box.onchange = async () => {
+            box.disabled = true;
+            try {
+              await api('/api/admin/users/' + user.id + '/access', {
+                method: 'POST', body: JSON.stringify({ [key]: box.checked }),
+              });
+              $('account-message').textContent = label + (box.checked ? ' ✅' : ' desligado 🔒') +
+                ' para ' + user.email + '. Vale quando o aluno fechar e reabrir o app.';
+            } catch (error) {
+              box.checked = !box.checked;
+              $('account-message').textContent = error.message;
+            } finally { box.disabled = false; }
+          };
+          wrap.append(box, document.createTextNode(' ' + label));
+          buttons.append(wrap);
+        }
         buttons.append(action(user.confirmed ? 'Enviar redefinição' : 'Reenviar convite', async () => {
           await api('/api/admin/users/' + user.id + '/reset', { method: 'POST' });
           $('account-message').textContent = 'E-mail enviado.';
@@ -295,7 +319,9 @@
         } else localStorage.removeItem(draftKey());
       }
     } catch {}
-    window.startFitnessApp(snapshot, profile.data.training_access, queueSave);
+    const featureAccess = window.FitnessCore.resolveFeatureAccess(
+      session.user.app_metadata, Boolean(roles.data));
+    window.startFitnessApp(snapshot, profile.data.training_access, queueSave, featureAccess);
     if (recoveredDraft) queueSave(snapshot);
     $('current-account-name').textContent = profile.data.full_name || account.email;
     $('current-account-role').textContent = roles.data ? 'Administrador Master' : 'Usuário';
@@ -313,7 +339,8 @@
     }
     // Atalhos do ícone do app instalado (manifest shortcuts).
     const atalho = new URLSearchParams(location.search).get('atalho');
-    if (['workout', 'hydration', 'food', 'progress'].includes(atalho)) {
+    if (['workout', 'hydration', 'progress'].includes(atalho) ||
+        (atalho === 'food' && featureAccess.diet)) {
       document.querySelector('[data-tab="' + atalho + '"]')?.click();
       history.replaceState(null, '', '/');
     }
