@@ -42,7 +42,7 @@ test('foto: marca desenhada no aparelho, prévia, compartilhar e baixar',()=>{
 });
 
 test('foto: SW v24 para o celular pegar a versão nova',()=>{
- assert.ok(sw.includes('fitness-pro-v25'));
+ assert.ok(sw.includes('fitness-pro-v26'));
  assert.ok(html.includes('Salvar imagem 💀'));
  assert.ok(html.includes('>Compartilhar</button>'));
  assert.ok(html.includes('ctx.roundRect'));

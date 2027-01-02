@@ -48,7 +48,7 @@ test('card de lembretes, SW push/clique e push gated no servidor', () => {
   assert.ok(html.includes('tela de bloqueio'));
   assert.ok(sw.includes("addEventListener('push'"));
   assert.ok(sw.includes("addEventListener('notificationclick'"));
-  assert.ok(sw.includes('fitness-pro-v25'));
+  assert.ok(sw.includes('fitness-pro-v26'));
   assert.ok(server.includes('/api/push/config'));
   assert.ok(server.includes('/api/push/subscribe'));
   assert.ok(server.includes('VAPID_PUBLIC_KEY'));

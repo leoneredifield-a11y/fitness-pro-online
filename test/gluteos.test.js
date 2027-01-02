@@ -20,5 +20,5 @@ test('mapa muscular acende glúteos com os três exercícios', () => {
 });
 
 test('service worker sobe de versão para o aparelho atualizar', () => {
-  assert.match(sw, /fitness-pro-v25/);
+  assert.match(sw, /fitness-pro-v26/);
 });

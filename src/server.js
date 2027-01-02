@@ -190,7 +190,7 @@ async function listUsers(url) {
       name: byId.get(user.id)?.full_name,
       trainingAccess: byId.get(user.id)?.training_access ?? 'both',
       ...(() => { const a = resolveFeatureAccess(user.app_metadata, protectedIds.has(user.id));
-        return { tafAccess: a.taf, dietAccess: a.diet }; })(),
+        return { workoutAccess: a.workout, tafAccess: a.taf, dietAccess: a.diet }; })(),
       protected: protectedIds.has(user.id),
       confirmed: Boolean(user.email_confirmed_at),
     })),
@@ -199,20 +199,20 @@ async function listUsers(url) {
 }
 
 
-// Conta nova convidada pelo app nasce sem TAF e sem dieta: o MASTER
+// Conta nova convidada pelo app nasce sem treino, TAF e dieta: o MASTER
 // libera depois em Dados > Gerenciar usuários. app_metadata só o
 // servidor altera, o aluno não consegue se liberar sozinho.
 async function lockNewUserFeatures(userId) {
   if (!userId) return;
   const { error } = await admin.auth.admin.updateUserById(userId, {
-    app_metadata: { taf_access: false, diet_access: false },
+    app_metadata: { workout_access: false, taf_access: false, diet_access: false },
   });
-  if (error) console.error('Falha ao bloquear TAF/dieta da conta nova', error.code ?? 'erro');
+  if (error) console.error('Falha ao bloquear treino/TAF/dieta da conta nova', error.code ?? 'erro');
 }
 
 async function setUserFeatureAccess(id, body) {
   const patch = validateFeatureAccess(body);
-  if (!patch) throw new HttpError(400, 'Informe tafAccess e/ou dietAccess (true/false).');
+  if (!patch) throw new HttpError(400, 'Informe workoutAccess, tafAccess e/ou dietAccess (true/false).');
   const roles = await admin.from('user_roles').select('role').eq('user_id', id).neq('role', 'member').limit(1);
   if (roles.error) throw roles.error;
   if (roles.data.length) throw new HttpError(403, 'Conta da equipe/MASTER sempre tem acesso total.');
@@ -223,7 +223,7 @@ async function setUserFeatureAccess(id, body) {
   const updated = await admin.auth.admin.updateUserById(id, { app_metadata });
   if (updated.error) throw updated.error;
   const access = resolveFeatureAccess(app_metadata, false);
-  return { ok: true, tafAccess: access.taf, dietAccess: access.diet };
+  return { ok: true, workoutAccess: access.workout, tafAccess: access.taf, dietAccess: access.diet };
 }
 
 // Alerta de aluno sumido (MASTER): lê só a lista de treinos de cada conta

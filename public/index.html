@@ -867,15 +867,15 @@ window.startFitnessApp = function (snapshot, trainingAccess, queueSave, featureA
 'use strict';
 const $=id=>document.getElementById(id),today=()=>new Date().toLocaleDateString('pt-BR');
 
-// Liberação MASTER: TAF e dieta só para quem o MASTER liberar em
+// Liberação MASTER: treino, TAF e dieta só para quem o MASTER liberar em
 // Dados > Gerenciar usuários. Sem liberação, a aba mostra o aviso e
 // o conteúdo fica oculto. Os outros tópicos são liberados para todos.
-const FEATURE_ACCESS={taf:featureAccess?.taf!==false,diet:featureAccess?.diet!==false};
+const FEATURE_ACCESS={workout:featureAccess?.workout!==false,taf:featureAccess?.taf!==false,diet:featureAccess?.diet!==false};
 (function applyFeatureAccess(){
   const style=document.createElement('style');
   style.textContent='.feature-locked{border:1px solid rgba(255,122,0,.55);border-radius:18px;padding:22px;text-align:center;background:rgba(255,122,0,.07);backdrop-filter:blur(14px)}section.feature-is-locked>*{display:none!important}section.feature-is-locked>.feature-locked{display:block!important}';
   document.head.append(style);
-  const locked=[['taf',FEATURE_ACCESS.taf,'🎖️ TAF'],['food',FEATURE_ACCESS.diet,'🥗 Dieta / Alimentação']];
+  const locked=[['workout',FEATURE_ACCESS.workout,'🏋️ Treinos'],['taf',FEATURE_ACCESS.taf,'🎖️ TAF'],['food',FEATURE_ACCESS.diet,'🥗 Dieta / Alimentação']];
   for(const [id,allowed,label] of locked){
     if(allowed)continue;
     const btn=document.querySelector('[data-tab="'+id+'"]');

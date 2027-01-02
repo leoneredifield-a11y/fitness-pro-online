@@ -34,5 +34,5 @@ test('virada 2027: uma vez por dia, Esc/toque fora, movimento reduzido', () => {
   assert.ok(html.includes("e.key==='Escape'"));
   assert.ok(html.includes('prefers-reduced-motion: reduce'));
   assert.ok(html.includes('?fogos=2027') || html.includes("get('fogos')==='2027'"));
-  assert.ok(sw.includes('fitness-pro-v25'));
+  assert.ok(sw.includes('fitness-pro-v26'));
 });

@@ -176,9 +176,9 @@
       if (!user.protected) {
         const buttons = document.createElement('span');
         buttons.className = 'actions';
-        // Liberação MASTER: TAF e dieta por aluno. Os outros tópicos
+        // Liberação MASTER: treino, TAF e dieta por aluno. Os outros tópicos
         // são liberados para todos. Vale no próximo login do aluno.
-        for (const [key, label] of [['tafAccess', 'TAF liberado'], ['dietAccess', 'Dieta liberada']]) {
+        for (const [key, label] of [['workoutAccess', 'Treino liberado'], ['tafAccess', 'TAF liberado'], ['dietAccess', 'Dieta liberada']]) {
           const wrap = document.createElement('label');
           wrap.className = 'small';
           const box = document.createElement('input');
@@ -339,7 +339,8 @@
     }
     // Atalhos do ícone do app instalado (manifest shortcuts).
     const atalho = new URLSearchParams(location.search).get('atalho');
-    if (['workout', 'hydration', 'progress'].includes(atalho) ||
+    if (['hydration', 'progress'].includes(atalho) ||
+        (atalho === 'workout' && featureAccess.workout) ||
         (atalho === 'food' && featureAccess.diet)) {
       document.querySelector('[data-tab="' + atalho + '"]')?.click();
       history.replaceState(null, '', '/');

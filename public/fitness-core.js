@@ -643,14 +643,15 @@
     return { brand: 'FITNESS PRO 💀', headline: 'TREINO CONCLUÍDO', detail: detalhe, dateLine: data + ' · ' + hora, fileName };
   }
 
-  // Liberação MASTER de TAF e dieta, guardada em app_metadata (só o
+  // Liberação MASTER de treino, TAF e dieta, guardada em app_metadata (só o
   // servidor altera; o aluno não edita). Valor explícito manda; ausência
   // preserva quem já usava antes da regra (contas novas convidadas pelo
   // app nascem com false explícito). MASTER sempre vê tudo.
   function resolveFeatureAccess(appMetadata, isMaster) {
-    if (isMaster) return { taf: true, diet: true };
+    if (isMaster) return { workout: true, taf: true, diet: true };
     const meta = appMetadata && typeof appMetadata === 'object' ? appMetadata : {};
     return {
+      workout: typeof meta.workout_access === 'boolean' ? meta.workout_access : true,
       taf: typeof meta.taf_access === 'boolean' ? meta.taf_access : true,
       diet: typeof meta.diet_access === 'boolean' ? meta.diet_access : true,
     };
@@ -658,6 +659,10 @@
   function validateFeatureAccess(input) {
     const body = input || {};
     const out = {};
+    if ('workoutAccess' in body) {
+      if (typeof body.workoutAccess !== 'boolean') return null;
+      out.workout_access = body.workoutAccess;
+    }
     if ('tafAccess' in body) {
       if (typeof body.tafAccess !== 'boolean') return null;
       out.taf_access = body.tafAccess;

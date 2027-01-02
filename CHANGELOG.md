@@ -6,6 +6,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Liberação MASTER de treino também**: a caixinha **Treino liberado**
+  entrou ao lado de TAF/dieta em **Dados → Gerenciar usuários** — cada
+  tópico liga/desliga separado (ex.: aluno só com dieta e TAF, sem
+  treino). Sem liberação, a aba **Treinos** fica 🔒 com o aviso para
+  pedir ao MASTER; conta nova nasce sem treino/TAF/dieta e quem já
+  usava continua liberado. Migration
+  `008_liberacao_treino_taf_dieta.sql` (opcional, substitui a 007).
+  SW v26.
 - **Liberação MASTER de TAF e dieta**: em **Dados → Gerenciar usuários**,
   o MASTER liga/desliga por aluno **TAF liberado** e **Dieta liberada**
   (gravado em `app_metadata`, que só o servidor altera). Sem liberação, o

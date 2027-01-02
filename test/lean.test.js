@@ -30,5 +30,5 @@ test('lean: tela enxuta liquid glass com botões grandes', () => {
   assert.match(html, /Modo treino enxuto/);
   assert.match(html, /\.lean-big\{font-size:clamp\(64px/);
   assert.match(html, /\.lean-actions button\{min-height:68px/);
-  assert.match(sw, /fitness-pro-v25/);
+  assert.match(sw, /fitness-pro-v26/);
 });
