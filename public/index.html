@@ -190,6 +190,9 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 #ex-list input.skull-check:focus-visible{outline:3px solid #FFB26B;outline-offset:3px}
 #ex-list .exercise:has(>input.skull-check:checked) b{color:#FFB26B}
 @media(prefers-reduced-motion:reduce){#ex-list input.skull-check,#ex-list input.skull-check::after{transition:none}}
+#workout-photo-card{border:1px solid rgba(255,122,0,.55);box-shadow:0 0 24px rgba(255,122,0,.22),inset 0 1px 0 rgba(255,255,255,.18)}
+#workout-photo-preview{width:100%;height:auto;display:block;border-radius:14px;border:2px solid rgba(255,122,0,.65);margin-top:12px}
+.photo-pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;cursor:pointer;text-align:center}
 
 /* Virada 2027 — fogos na entrada (Caveira, laranja neon) */
 #new-year-2027{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(900px 520px at 50% 18%,rgba(255,122,0,.22),transparent 62%),linear-gradient(180deg,#07080D 0%,#0D0D0F 58%,#171008 100%);color:#F3F7FC;font-family:system-ui;padding:24px}
@@ -570,7 +573,23 @@ button.muscle-card[data-routine]{min-height:60px}
 <div class="card"><b>Regra de intensidade da ficha</b><p class="small" style="line-height:1.55">As duas últimas séries de cada exercício devem ficar em torno de 6 a 9 repetições. Se você conseguir fazer 12 ou mais repetições mantendo a execução correta, a carga provavelmente está leve e deve ser reavaliada. Não sacrifique a técnica para aumentar o peso.</p></div>
 <div class="card"><b>Registrar carga</b><div class="fields"><div class="field"><label>Exercício</label><input id="l-name" placeholder="Ex.: Supino reto"></div><div class="field"><label>Carga (kg)</label><input id="l-kg" type="number" min="0" step=".5"></div><div class="field"><label>Séries</label><input id="l-sets" type="number" min="1" value="5"></div><div class="field"><label>Repetições</label><input id="l-reps" type="number" min="1" value="12"></div></div><button class="primary" id="l-save">Salvar carga</button><div id="l-msg" class="small"></div></div>
 <div class="card"><b>Descanso entre séries</b><div class="metric" id="timer">01:30</div><div class="actions"><button class="primary" id="timer-toggle">Iniciar</button><button id="timer-reset">Reiniciar</button></div></div>
-<button class="primary wide" id="finish">Concluir treino selecionado</button><p id="finish-msg" class="small"></p></section>
+<button class="primary wide" id="finish">Concluir treino selecionado</button><p id="finish-msg" class="small"></p>
+<div class="card hidden" id="workout-photo-card">
+<div class="row"><b>📸 Foto do treino concluído 💀</b><span class="pill">Fitness Pro</span></div>
+<p class="small">Tire a foto e o app coloca a marca d'água <b>Fitness Pro · Treino concluído 💀</b> com a <b>data e a hora</b>. A foto fica só no seu aparelho: nada é enviado para servidor sem você compartilhar ou baixar.</p>
+<div class="actions">
+<label class="tab primary photo-pick" for="workout-photo-camera">📷 Tirar foto agora</label>
+<label class="tab photo-pick" for="workout-photo-gallery">🖼️ Escolher da galeria</label>
+</div>
+<input id="workout-photo-camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="workout-photo-gallery" type="file" accept="image/*" hidden>
+<img id="workout-photo-preview" class="hidden" alt="Prévia da foto com marca d'água do Fitness Pro">
+<p id="workout-photo-msg" class="small" role="status"></p>
+<div class="actions hidden" id="workout-photo-actions">
+<button type="button" class="primary" id="workout-photo-share">Compartilhar / salvar 💀</button>
+<button type="button" id="workout-photo-download">Baixar foto</button>
+</div>
+</div></section>
 <section id="execucao" class="hidden"><h2>Execução dos exercícios</h2>
 <p class="muted">Os 6 principais, com passo a passo e erros comuns. Os vídeos do Lastro demonstrando entram aqui em breve.</p>
 <nav class="exec-chips" aria-label="Ir para o exercício"><a href="#exec-agachamento">Agachamento livre</a><a href="#exec-supino">Supino reto com barra</a><a href="#exec-remada">Remada curvada com barra</a><a href="#exec-desenvolvimento">Desenvolvimento com halteres</a><a href="#exec-rosca">Rosca direta</a><a href="#exec-triceps">Tríceps na polia com corda</a></nav>
@@ -1387,7 +1406,7 @@ renderFitnessExtras();
 const plan=data.plans[data.activeRoutine]||data.plans.A;
 $('routine-title').textContent=plan.title;const title=(plan.title||'').toLowerCase();let groups=[];if(/peito|chest/.test(title))groups=['chest','shoulders','arms'];else if(/costas|dorsal|back/.test(title))groups=['back','arms','shoulders'];else if(/ombro|shoulder/.test(title))groups=['shoulders','arms'];else if(/perna|quadr|coxa|posterior|gl[uú]te|panturrilha/.test(title))groups=['quads','hamstrings','glutes'];else if(/braço|b[ií]ceps|tr[ií]ceps/.test(title))groups=['arms'];else if(/abd[oô]men|core/.test(title))groups=['abs'];else groups=['chest','back','quads'];document.querySelectorAll('#muscle-map-card [data-muscle]').forEach(el=>el.classList.toggle('on',groups.includes(el.dataset.muscle)));$('muscle-map-label').textContent=plan.title.replace(/^Treino\s+[A-Z]\s*[·-]?\s*/i,'')||'Corpo todo';const names={chest:'Peitoral',shoulders:'Deltoides (ombros)',arms:'Bíceps e tríceps',abs:'Abdômen',quads:'Quadríceps',back:'Dorsais (costas)',glutes:'Glúteos',hamstrings:'Posterior de coxa'};$('muscle-legend').innerHTML=groups.map(g=>'<span>'+names[g]+'</span>').join('');
 $('routine-tabs').innerHTML=Object.entries(data.plans).map(([k,v])=>`<button class="muscle-card ${k===data.activeRoutine?'active':''}" data-routine="${esc(k)}" type="button"><span>${esc(v.title)}</span></button>`).join('');$('gender-male').style.display=trainingAccess==='female'?'none':'';$('gender-female').style.display=trainingAccess==='male'?'none':'';$('gender-male').classList.toggle('primary',data.trainingGender==='male');$('gender-female').classList.toggle('primary',data.trainingGender==='female');$('gender-description').textContent=(trainingAccess==='both'?'Perfil com acesso às duas bibliotecas. ':trainingAccess==='female'?'Perfil feminino: acesso exclusivo à biblioteca feminina. ':'Perfil masculino: acesso exclusivo à biblioteca masculina. ')+(data.trainingGender==='female'?'Treino feminino selecionado.':'Treino masculino selecionado.');
-$('ex-count').textContent=data.done.length+'/'+plan.items.length;renderLean();
+$('ex-count').textContent=data.done.length+'/'+plan.items.length;renderLean();updateWorkoutPhotoCard();
 $('ex-list').innerHTML=plan.items.map((name,i)=>`<label class="exercise"><input type="checkbox" class="skull-check" data-ex="${i}" aria-label="Marcar ${esc(name)} como concluído" title="Concluído 💀" ${data.done.includes(i)?'checked':''}><span style="flex:1"><b>${esc(name)}</b><div class="small">${esc((plan.prescriptions||[])[i]||'5 séries · 12 / 12 / 12 / 6–9 / 6–9 repetições')}</div></span><button type="button" data-log="${i}" style="font-size:12px;padding:10px 12px;min-height:44px">Registrar carga</button></label>`).join('');
 $('daily-checks').innerHTML=['Realizar treino','Seguir plano alimentar','Atingir meta de água','Dormir adequadamente'].map((x,i)=>`<label class="exercise"><input type="checkbox" data-check="${i}" ${data.checks[today()+'-'+i]?'checked':''}><span>${x}</span></label>`).join('');
 }
@@ -1404,7 +1423,99 @@ $('ex-list').addEventListener('click',e=>{if(e.target.dataset.log!==undefined){l
 $('daily-checks').addEventListener('change',e=>{if(e.target.dataset.check!==undefined){data.checks[today()+'-'+e.target.dataset.check]=e.target.checked;save()}});
 $('ex-add').onclick=()=>{let n=$('ex-new').value.trim();if(!n)return;const plan=data.plans[data.activeRoutine];plan.items.push(n);plan.prescriptions=Array.isArray(plan.prescriptions)?plan.prescriptions:[];while(plan.prescriptions.length<plan.items.length-1)plan.prescriptions.push('5 séries · 12 / 12 / 12 / 6–9 / 6–9');plan.prescriptions.push($('ex-pres').value.trim()||'5 séries · 12 / 12 / 12 / 6–9 / 6–9');if(data.trainingGender==='female')data.femalePlans=data.plans;else data.plansMale=data.plans;$('ex-new').value='';save();render()};
 $('l-save').onclick=()=>{let name=$('l-name').value.trim(),kg=+$('l-kg').value,sets=+$('l-sets').value,reps=+$('l-reps').value;if(!name||$('l-kg').value===''||!(kg>=0&&kg<=1000)||!Number.isInteger(sets)||sets<1||sets>100||!Number.isInteger(reps)||reps<1||reps>500)return $('l-msg').textContent='Preencha todos os campos corretamente (carga até 1.000 kg, séries e repetições inteiras).';const rec={name,kg,sets,reps,date:today()};if(data.loads.some(x=>x.name===rec.name&&x.kg===kg&&x.sets===sets&&x.reps===reps&&x.date===rec.date))return $('l-msg').textContent='Essa carga já foi registrada hoje.';data.loads.push(rec);save();render();$('l-msg').textContent='Carga salva.'};
-$('finish').onclick=()=>{if(!data.done.length)return $('finish-msg').textContent='Marque pelo menos um exercício.';data.workouts.push({date:today(),routine:data.activeRoutine,title:data.plans[data.activeRoutine].title,count:data.done.length,exercises:data.done.map(i=>data.plans[data.activeRoutine].items[i])});data.done=[];save();render();$('finish-msg').textContent='Treino '+data.activeRoutine+' registrado com sucesso.';mascotReact('Treino concluído! Missão cumprida. '+(window.FitnessCore?FitnessCore.pickMotivationQuote({category:'missao'}).text:''),'celebrate','VITÓRIA');};
+// Foto de treino concluído com marca d'água Fitness Pro + data/hora.
+// Tudo no aparelho (canvas local): nada vai para servidor sem o usuário
+// tocar em Compartilhar ou Baixar.
+var workoutPhotoInfo=null,workoutPhotoBlob=null,workoutPhotoUrl=null,workoutPhotoName='fitness-pro-treino-concluido.jpg';
+function workoutPhotoStamp(){
+ const plan=data.plans[data.activeRoutine]||data.plans.A||{};
+ const info=workoutPhotoInfo||{title:plan.title||'',count:data.done.length,at:new Date()};
+ return window.FitnessCore?FitnessCore.watermarkStamp(info.at,info.title,info.count)
+  :{brand:'FITNESS PRO',headline:'Treino concluído 💀',detail:info.title||'',dateLine:new Date(info.at).toLocaleString('pt-BR'),fileName:workoutPhotoName};
+}
+function updateWorkoutPhotoCard(){
+ const card=$('workout-photo-card');if(!card)return;
+ const plan=data.plans[data.activeRoutine]||data.plans.A||{items:[]};
+ const allDone=plan.items.length>0&&data.done.length>=plan.items.length;
+ card.classList.toggle('hidden',!(workoutPhotoInfo||allDone));
+}
+async function loadPhotoBitmap(file){
+ if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}}
+ return await new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('foto ilegível'))};
+  img.src=url;
+ });
+}
+async function makeWorkoutPhoto(file){
+ const msg=$('workout-photo-msg');msg.textContent='Colocando a marca d\u2019água Fitness Pro…';
+ try{
+  const bmp=await loadPhotoBitmap(file);
+  const srcW=bmp.naturalWidth||bmp.width,srcH=bmp.naturalHeight||bmp.height;
+  if(!srcW||!srcH)throw new Error('foto sem tamanho');
+  const scale=Math.min(1,1600/Math.max(srcW,srcH));
+  const w=Math.max(2,Math.round(srcW*scale)),h=Math.max(2,Math.round(srcH*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');ctx.drawImage(bmp,0,0,w,h);
+  if(bmp.close)bmp.close();
+  const stamp=workoutPhotoStamp();workoutPhotoName=stamp.fileName;
+  const u=w/1000; // unidade de escala da marca
+  const band=Math.min(h*0.45,Math.max(215*u,h*0.22));
+  const grad=ctx.createLinearGradient(0,h-band,0,h);
+  grad.addColorStop(0,'rgba(10,10,12,0)');grad.addColorStop(0.35,'rgba(10,10,12,.72)');grad.addColorStop(1,'rgba(10,10,12,.94)');
+  ctx.fillStyle=grad;ctx.fillRect(0,h-band,w,band);
+  ctx.strokeStyle='rgba(255,122,0,.9)';ctx.lineWidth=Math.max(4,8*u);
+  ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,w-ctx.lineWidth,h-ctx.lineWidth);
+  const pad=44*u,base=h-pad;
+  const skullR=52*u,skullX=pad+skullR,skullY=base-72*u;
+  ctx.beginPath();ctx.arc(skullX,skullY,skullR,0,Math.PI*2);
+  ctx.fillStyle='rgba(20,20,24,.85)';ctx.fill();
+  ctx.strokeStyle='#FF7A00';ctx.lineWidth=Math.max(3,5*u);ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=Math.round(64*u)+'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+  ctx.fillText('💀',skullX,skullY+4*u);
+  const tx=pad+skullR*2+30*u,maxTextW=w-tx-pad;ctx.textAlign='left';
+  const fit=(text,weight,size)=>{let px=size;ctx.font=weight+' '+Math.round(px)+'px system-ui,-apple-system,sans-serif';while(px>14*u&&ctx.measureText(text).width>maxTextW){px-=2*u;ctx.font=weight+' '+Math.round(px)+'px system-ui,-apple-system,sans-serif'}};
+  ctx.fillStyle='#FFB26B';fit(stamp.brand,'800',34*u);
+  ctx.fillText(stamp.brand,tx,base-152*u);
+  ctx.fillStyle='#FFFFFF';fit(stamp.headline,'900',58*u);
+  ctx.fillText(stamp.headline,tx,base-100*u);
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  if(stamp.detail){fit(stamp.detail,'600',36*u);ctx.fillText(stamp.detail,tx,base-50*u)}
+  fit(stamp.dateLine,'700',38*u);ctx.fillText(stamp.dateLine,tx,base-6*u);
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.92));
+  if(!blob)throw new Error('não gerou a imagem');
+  workoutPhotoBlob=blob;
+  if(workoutPhotoUrl)URL.revokeObjectURL(workoutPhotoUrl);
+  workoutPhotoUrl=URL.createObjectURL(blob);
+  const prev=$('workout-photo-preview');prev.src=workoutPhotoUrl;prev.classList.remove('hidden');
+  $('workout-photo-actions').classList.remove('hidden');
+  msg.textContent='Pronta 💀 '+stamp.dateLine+'. Compartilhe, salve ou baixe — a foto continua só no seu aparelho.';
+ }catch(e){msg.textContent='Não consegui montar a foto com marca d\u2019água. Tente tirar outra foto ou escolher da galeria.'}
+}
+function onWorkoutPhotoPicked(e){
+ const file=e.target.files&&e.target.files[0];e.target.value='';
+ if(file)makeWorkoutPhoto(file);
+}
+$('workout-photo-camera').addEventListener('change',onWorkoutPhotoPicked);
+$('workout-photo-gallery').addEventListener('change',onWorkoutPhotoPicked);
+$('workout-photo-download').onclick=()=>{
+ if(!workoutPhotoUrl)return;
+ const a=document.createElement('a');a.href=workoutPhotoUrl;a.download=workoutPhotoName;
+ document.body.appendChild(a);a.click();a.remove();
+ $('workout-photo-msg').textContent='Foto baixada 💀 No iPhone, se ela não for para Fotos, use Compartilhar / salvar → Salvar Imagem.';
+};
+$('workout-photo-share').onclick=async()=>{
+ if(!workoutPhotoBlob)return;
+ const file=new File([workoutPhotoBlob],workoutPhotoName,{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:'Treino concluído 💀 · Fitness Pro'});return}
+  catch(e){if(e&&e.name==='AbortError')return}
+ }
+ $('workout-photo-download').click();
+};
+$('finish').onclick=()=>{if(!data.done.length)return $('finish-msg').textContent='Marque pelo menos um exercício.';workoutPhotoInfo={title:data.plans[data.activeRoutine].title,count:data.done.length,at:new Date()};data.workouts.push({date:today(),routine:data.activeRoutine,title:data.plans[data.activeRoutine].title,count:data.done.length,exercises:data.done.map(i=>data.plans[data.activeRoutine].items[i])});data.done=[];save();render();updateWorkoutPhotoCard();$('finish-msg').textContent='Treino '+data.activeRoutine+' registrado com sucesso. Tire a foto do treino concluído 💀 aqui embaixo.';$('workout-photo-card').scrollIntoView({behavior:'smooth',block:'center'});mascotReact('Treino concluído! Missão cumprida. '+(window.FitnessCore?FitnessCore.pickMotivationQuote({category:'missao'}).text:''),'celebrate','VITÓRIA');};
 $('m-add').onclick=()=>{let name=$('m-name').value.trim(),k=$('m-kcal').value;if(!name||k===''||!(+k>=0&&+k<=20000))return $('m-msg').textContent='Informe descrição e calorias válidas (0 a 20.000 kcal).';let item={name,kcal:+k,p:+$('m-p').value||0,c:+$('m-c').value||0,fat:+$('m-fat').value||0,date:today()};if([item.p,item.c,item.fat].some(v=>!(v>=0&&v<=2000)))return $('m-msg').textContent='Macronutrientes devem ficar entre 0 e 2.000 g.';data.meals.push(item);save();['m-name','m-kcal','m-p','m-c','m-fat'].forEach(id=>$(id).value='');render();$('m-msg').textContent='Refeição registrada.';mascotReact('Refeição registrada! Acompanhar sua alimentação ajuda a enxergar seus hábitos com mais clareza.','motivate','FOCO');};
 $('m-clear').onclick=()=>{if(confirm('Apagar as refeições de hoje?')){data.meals=data.meals.filter(x=>x.date!==today());save();render()}};
 function addWater(amount){amount=Math.round(Number(amount));if(!Number.isFinite(amount)||amount<1||amount>5000){$('water-entry-msg').textContent='Informe uma quantidade entre 1 e 5.000 ml.';return}const now=new Date();const todayKey=window.FitnessCore?FitnessCore.dayKey(now):null;if(todayKey&&data.waterDate!==todayKey){data.water=0;data.waterEntries=[];data.waterDate=todayKey}data.water=(+data.water||0)+amount;if(data.reminders)data.reminders.lastWaterAt=Date.now();data.waterDate=(()=>{let d=now;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();data.waterEntries=Array.isArray(data.waterEntries)?data.waterEntries:[];data.waterEntries.push({amount,time:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});syncWaterHistory();save();render();$('water-entry-msg').textContent=`${amount.toLocaleString('pt-BR')} ml registrados.`;if(data.water>=data.waterGoal){$('water-toast').textContent='Meta diária de hidratação atingida. Boa consistência!';$('water-toast').classList.add('show');mascotReact('Meta de água alcançada! Excelente cuidado com sua hidratação hoje.','celebrate','META BATIDA')}else{$('water-toast').classList.remove('show');mascotReact('Mais '+amount+' ml registrados. Cada hábito consistente conta!','motivate','PROGRESSO')}}

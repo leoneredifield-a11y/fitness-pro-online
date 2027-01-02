@@ -6,6 +6,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Foto do treino concluído com marca d'água**: ao marcar todos os
+  exercícios ou registrar em **Concluir treino selecionado**, aparece o
+  card **📸 Foto do treino concluído 💀** com **Tirar foto agora**
+  (câmera) e **Escolher da galeria**. A imagem ganha, no próprio
+  aparelho (canvas, sem enviar para servidor), marca d'água
+  **FITNESS PRO · Treino concluído 💀**, caveira, nome do treino,
+  quantidade de exercícios e **data e hora** em pt-BR, com prévia e
+  botões **Compartilhar / salvar** e **Baixar foto**. SW v23.
 - **Caixinha caveira no treino**: na lista de exercícios da aba Treinos, a
   caixinha de concluir ficou maior (38px, fácil de tocar no celular), em
   vidro grafite com borda laranja neon; ao marcar o exercício como

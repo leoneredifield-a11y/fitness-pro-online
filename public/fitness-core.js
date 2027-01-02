@@ -628,5 +628,20 @@
     return lastShownKey !== key;
   }
 
-  global.FitnessCore = { MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };
+
+  // Marca d'água da foto de treino concluído: textos e nome do arquivo.
+  // Data/hora sempre pt-BR no fuso do aparelho de quem tirou a foto.
+  function watermarkStamp(date, title, count) {
+    const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+    const data = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const treino = String(title || '').trim();
+    const n = Number(count) || 0;
+    const detalhe = [treino, n > 0 ? n + (n === 1 ? ' exercício' : ' exercícios') : ''].filter(Boolean).join(' · ');
+    const pad = v => String(v).padStart(2, '0');
+    const fileName = 'fitness-pro-treino-concluido-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.jpg';
+    return { brand: 'FITNESS PRO', headline: 'Treino concluído 💀', detail: detalhe, dateLine: data + ' · ' + hora, fileName };
+  }
+
+  global.FitnessCore = { watermarkStamp, MOTIVATION_CATEGORIES, MOTIVATION_QUOTES, quotesByCategory, pickMotivationQuote, quoteOfTheDay, parseBrDate, dayKey, calcStreak, daysSinceLast, paceSecondsPerKm, formatPace, validateRegistration, calcMuscleRecovery, calcSleepScore, calcReadiness, calcWeeklyCompliance, validateSleepEntry, sleepSeries, calcAthleteAttributes, calcMissingStudents, sanitizeReminders, waterReminderDue, workoutReminderDue, leanWorkout, validateAiKey, buildAiContext, ruleAnswer, parseAiResponse, shouldShowNewYear2027 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
