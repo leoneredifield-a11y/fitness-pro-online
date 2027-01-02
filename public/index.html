@@ -195,7 +195,59 @@ button.muscle-card[data-routine]{min-height:60px;background:#141416;border:1px s
 #new-year-enter{min-height:58px;padding:15px 44px;font-size:19px;font-weight:950;border-radius:18px;border:1px solid rgba(255,178,107,.75);background:linear-gradient(120deg,#CC5500,#FF7A00);color:#fff;cursor:pointer;box-shadow:0 18px 44px rgba(255,122,0,.35),inset 0 1px 0 rgba(255,255,255,.4)}
 #new-year-enter:focus-visible{outline:3px solid #FFB26B;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#new-year-2027 canvas{display:none}.ny-skull{filter:none}}
-</style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"></head>
+</style><style id="muscle-map-style">.muscle-map-wrap{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:12px 0}.muscle-figure{width:min(44%,190px);text-align:center}.muscle-figure svg{width:100%;max-height:280px}.muscle-figure [data-muscle]{opacity:.16;transition:opacity .2s}.muscle-figure [data-muscle].on{opacity:1}.muscle-legend{display:flex;gap:7px;flex-wrap:wrap}.muscle-legend span{font-size:12px;padding:6px 9px;border-radius:20px;background:#2A2018;color:#FFB26B}@media(max-width:420px){.muscle-figure{width:44%}}</style><meta name="fitness-pro-version" content="6.8.0"><style id="sem-corte">
+/* Marketing: nada cortando — imagem inteira, card que quebra, aba que aparece */
+html,body{overflow-x:clip;max-width:100%}
+img,video,svg,canvas{max-width:100%}
+main{width:min(1050px,100%)}
+.card,.panel-box,.attribute-box,.today-stat,.streak-box,.achievement,.exec-card{min-width:0;overflow-wrap:break-word}
+button,.tab{white-space:normal;overflow-wrap:break-word}
+input,select,textarea{min-width:0;max-width:100%}
+nav{flex-wrap:wrap;overflow:visible}
+nav button,nav .tab{flex:1 1 118px;text-align:center}
+.exec-chips a{flex:0 1 auto}
+header{padding-right:max(18px,calc((100% - 1050px)/2 + 228px))}
+#language-switcher{max-width:calc(100vw - 20px)}
+#language-switcher select{max-width:44vw}
+.owner-watermark{max-width:calc(100vw - 24px)}
+/* Inspiração: personagem inteiro (masc. paisagem e fem. retrato no mesmo tile) */
+.athlete-tile{background:radial-gradient(120% 90% at 50% 18%,rgba(255,122,0,.20),transparent 62%),linear-gradient(160deg,#221910,#141416 70%)}
+.athlete-tile img{height:auto;aspect-ratio:4/5;object-fit:contain}
+.athlete-tile:hover img{transform:none}
+/* Mapa de músculos: anatomia inteira, cabeça aos pés */
+.muscle-card img{width:44%;object-fit:contain;object-position:center right;background:radial-gradient(90% 90% at 70% 40%,rgba(255,122,0,.16),transparent 65%)}
+.muscle-card .mc-txt{max-width:58%}
+.muscle-card h3{font-size:clamp(20px,4.6vw,25px)}
+button.muscle-card[data-routine]{min-height:60px}
+/* Banners na proporção real da imagem (16/9): sem fatiar topo/base */
+.food-banner{height:auto;max-height:none;aspect-ratio:16/9;object-fit:cover;object-position:center}
+#login-gate{width:calc(100% - 26px)}
+#login-gate img{height:auto!important;max-height:none!important;aspect-ratio:16/9;object-fit:cover;object-position:center}
+/* Mascote inteiro e texto sem aperto */
+.mascot-character{object-fit:contain!important}
+@media(max-width:640px){#fitness-mascot>div{grid-template-columns:minmax(0,1fr)!important}#mascot-character{width:min(100%,330px);margin:0 auto}}
+/* Fotos do usuário: corpo inteiro, sem cortar cabeça/pé */
+.photo-tile img,.compare-grid img{object-fit:contain;object-position:center;background:#141416}
+#progress-photo-preview{height:auto;object-fit:contain}
+/* Grades e números que não estouram a tela */
+.grid,.grid3,.stats,.fields,.water-controls,.today-progress,.streak-grid,.compare-grid,.attribute-grid,.panel-grid,.muscle-grid,.athlete-grid,.photo-grid,.badge-grid{min-width:0}
+.grid>*,.grid3>*,.stats>*,.fields>*,.today-progress>*,.attribute-grid>*{min-width:0}
+.metric,.readiness-num,.attribute-num,.streak-num,.lean-big,.lean-exercise{overflow-wrap:break-word}
+.readiness-num{min-width:0;font-size:clamp(44px,13vw,56px)}
+.exec-video{height:auto;min-height:190px}
+.chart-svg{overflow:hidden}
+@media(max-width:520px){
+ header{padding:70px 13px 18px}
+ .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lean-actions{grid-template-columns:minmax(0,1fr)}
+ .muscle-card{min-height:178px}
+ .muscle-card .mc-txt{padding:14px 2px 14px 14px;max-width:60%}
+ .athlete-tile span{font-size:11px}
+ #home .attribute-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:380px){#home .attribute-grid{grid-template-columns:minmax(0,1fr)}.today-progress{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
 <body>
 <div id="new-year-2027" hidden role="dialog" aria-modal="true" aria-labelledby="ny-title">
 <canvas id="ny-fireworks" aria-hidden="true"></canvas>
